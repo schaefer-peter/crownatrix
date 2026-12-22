@@ -39,8 +39,23 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
           "$SDKMANAGER" "platforms;android-37.1"
 
+      - name: Decode signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+
       - name: Build and test
-        run: ./gradlew test assembleDebug -PversionCode="$VERSION_CODE" -PversionName="$VERSION_NAME"
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: >-
+          ./gradlew test assembleDebug
+          -PversionCode="$VERSION_CODE" -PversionName="$VERSION_NAME"
+          -PreleaseStoreFile="$RUNNER_TEMP/release.jks"
+          -PreleaseStorePassword="$KEYSTORE_PASSWORD"
+          -PreleaseKeyAlias="$KEY_ALIAS"
+          -PreleaseKeyPassword="$KEY_PASSWORD"
 
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/Crownatrix-debug.apk "Crownatrix-$VERSION_NAME-debug.apk"
