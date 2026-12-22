@@ -64,7 +64,7 @@ app/src/main/java/de/schaefer/crownatrix/
 │   ├── GameState.kt         Move logic, hearts, undo, conflict grace period, status
 │   ├── Generator.kt         Random puzzle generation with uniqueness repair
 │   ├── Solver.kt            Backtracking solver (bitmasks)
-│   ├── Hint.kt              Hint analyzer (single candidate, elimination, solution fallback)
+│   ├── Hint.kt              Hint analyzer (inconsistency, single candidate, elimination, fallback)
 │   └── GameSerializer.kt    Versioned text serialization of the game state
 └── ui/
     ├── GameScreen.kt        Layout, HUD, dialogs, settings, rules
