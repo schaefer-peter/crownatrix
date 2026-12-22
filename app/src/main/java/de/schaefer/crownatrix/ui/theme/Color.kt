@@ -12,6 +12,9 @@ val Amber80 = Color(0xFFFFB86B)
 val HeartRed = Color(0xFFD32F2F)
 val HeartRedDark = Color(0xFFEF6B6B)
 
+/** Background of the app logo tile (matches the launcher icon background). */
+val LogoBackground = Color(0xFF1A202C)
+
 /** Board colors; light and dark variants. */
 class BoardPalette(
     val regions: List<Color>,
