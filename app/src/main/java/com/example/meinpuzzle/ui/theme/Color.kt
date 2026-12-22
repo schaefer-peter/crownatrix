@@ -12,7 +12,7 @@ val Amber80 = Color(0xFFFFB86B)
 val HeartRed = Color(0xFFD32F2F)
 val HeartRedDark = Color(0xFFEF6B6B)
 
-/** Farben des Spielfelds; Hell- und Dunkelvariante. */
+/** Board colors; light and dark variants. */
 class BoardPalette(
     val regions: List<Color>,
     val line: Color,
@@ -24,18 +24,18 @@ class BoardPalette(
     val highlight: Color,
 )
 
-/** Zehn klar unterscheidbare Pastellfarben, kontrastreich zu schwarzen Linien und Figuren. */
+/** Ten clearly distinguishable pastel colors with strong contrast to black lines and crowns. */
 val LightBoardPalette = BoardPalette(
     regions = listOf(
         Color(0xFFFFB74D), // orange
-        Color(0xFF81C784), // grün
-        Color(0xFF64B5F6), // blau
+        Color(0xFF81C784), // green
+        Color(0xFF64B5F6), // blue
         Color(0xFFF06292), // pink
-        Color(0xFFFFF176), // gelb
-        Color(0xFFBA68C8), // violett
-        Color(0xFF4DD0E1), // türkis
-        Color(0xFFE57373), // rot
-        Color(0xFFBCAAA4), // braun/beige
+        Color(0xFFFFF176), // yellow
+        Color(0xFFBA68C8), // purple
+        Color(0xFF4DD0E1), // teal
+        Color(0xFFE57373), // red
+        Color(0xFFBCAAA4), // brown/beige
         Color(0xFFCFD8DC), // grau
     ),
     line = Color(0xFF111111),
@@ -47,18 +47,18 @@ val LightBoardPalette = BoardPalette(
     highlight = Color(0xFFFFFFFF),
 )
 
-/** Gedämpfte, augenfreundliche Töne mit hellen Linien/Figuren für starken Kontrast. */
+/** Muted, easy-on-the-eyes tones with light lines/crowns for strong contrast. */
 val DarkBoardPalette = BoardPalette(
     regions = listOf(
         Color(0xFFA0662A), // orange
-        Color(0xFF3C8A48), // grün
-        Color(0xFF3A63A0), // blau
+        Color(0xFF3C8A48), // green
+        Color(0xFF3A63A0), // blue
         Color(0xFF9A3F66), // pink
-        Color(0xFF8F8530), // gelb
-        Color(0xFF6A44A0), // violett
-        Color(0xFF2F8585), // türkis
-        Color(0xFF9A3C38), // rot
-        Color(0xFF6B5A50), // braun
+        Color(0xFF8F8530), // yellow
+        Color(0xFF6A44A0), // purple
+        Color(0xFF2F8585), // teal
+        Color(0xFF9A3C38), // red
+        Color(0xFF6B5A50), // brown
         Color(0xFF5F6670), // grau
     ),
     line = Color(0xFFF2EEE4),

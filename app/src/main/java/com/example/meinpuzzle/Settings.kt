@@ -13,7 +13,7 @@ data class Settings(
     val boardSize: Int = Puzzle.DEFAULT_SIZE,
 )
 
-/** Lokale Speicherung per SharedPreferences (kein Netzwerk, keine Cloud). */
+/** Local storage via SharedPreferences (no network, no cloud). */
 class SettingsStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
@@ -44,7 +44,7 @@ class SettingsStore(context: Context) {
     }
 }
 
-/** Speichert das laufende Spiel lokal (SharedPreferences); leer, wenn kein offenes Puzzle existiert. */
+/** Stores the running game locally (SharedPreferences); empty if no unfinished puzzle exists. */
 class GameStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("game", Context.MODE_PRIVATE)
 

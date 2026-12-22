@@ -1,106 +1,106 @@
 # Mein Puzzle
 
-Eine Android-App im Stil des Rätsels **Queens**: Auf einem farbig unterteilten Spielfeld müssen Kronen so platziert werden, dass jede Zeile, jede Spalte und jede Farbregion genau eine Krone enthält und sich keine zwei Kronen berühren – auch nicht diagonal.
+An Android app in the style of the **Queens** puzzle: on a color-coded board, crowns must be placed so that every row, every column, and every colored region contains exactly one crown, and no two crowns touch — not even diagonally.
 
-Die App ist eine native **Kotlin-/Jetpack-Compose**-Anwendung ohne Netzwerkzugriff. Rätsel werden lokal auf dem Gerät erzeugt und das laufende Spiel bleibt beim Schließen der App erhalten.
+The app is a native **Kotlin / Jetpack Compose** application with no network access. Puzzles are generated locally on the device, and the current game is preserved when the app is closed.
 
-## Funktionen
+## Features
 
-- **Rätselgenerator** mit eindeutiger Lösung für Brettgrößen von 6×6 bis 10×10 (Standard: 8×8)
-- **Lebenssystem**: drei Herzen; Regelkonflikte werden rot markiert und kosten nach einer kurzen Schonfrist (1,5 s) ein Herz
-- **Bedienung** per Tippen, Doppeltippen, langem Druck und Wischen
-- **Undo** für ganze Züge (inklusive automatisch gesetzter X), ohne Herz-Erstattung
-- **Rätsel-Vorabgenerierung**, damit „Neues Spiel“ nahezu sofort startet
-- **Einstellungen**: Theme (System/Hell/Dunkel), haptisches Feedback, automatisches X, strenger Modus sowie Brettgröße für neue Spiele
-- **Automatisches Speichern** des laufenden Spiels (Spielfeld, Herzen, Zug-Historie, Zeit, Modus) in `SharedPreferences`
-- **Timer**, der pausiert, solange die App nicht sichtbar ist
-- **Hoch- und Querformat** mit angepasstem Layout
-- **Haptik-Feedback** zu Spielereignissen (Markieren, Krone, Konflikt, Fehler, Sieg, Niederlage)
-- **Gewinn-Animation** als diagonale Lichtwelle über das Feld
+- **Puzzle generator** with a unique solution for board sizes from 6×6 to 10×10 (default: 8×8)
+- **Lives system**: three hearts; rule conflicts are highlighted in red and cost a heart after a short grace period (1.5 s)
+- **Controls** via tap, double tap, long press, and swipe
+- **Undo** for entire moves (including automatically placed X marks), without refunding hearts
+- **Puzzle prefetching** so "New Game" starts almost instantly
+- **Settings**: theme (System/Light/Dark), haptic feedback, automatic X, strict mode, and board size for new games
+- **Automatic saving** of the running game (board, hearts, move history, time, mode) in `SharedPreferences`
+- **Timer** that pauses while the app is not visible
+- **Portrait and landscape** layouts
+- **Haptic feedback** for game events (marking, crown, conflict, mistake, win, loss)
+- **Win animation** as a diagonal wave of light across the board
 
-## Spielregeln
+## Rules
 
-- Jede Zeile enthält genau eine Krone.
-- Jede Spalte enthält genau eine Krone.
-- Jede Farbregion enthält genau eine Krone.
-- Kronen dürfen sich nicht berühren, auch nicht diagonal.
+- Every row contains exactly one crown.
+- Every column contains exactly one crown.
+- Every colored region contains exactly one crown.
+- Crowns must not touch, including diagonally.
 
-### Bedienung
+### Controls
 
-| Geste | Wirkung |
+| Gesture | Effect |
 | --- | --- |
-| Tippen | Leeres Feld ↔ X (eine vorhandene Krone wird entfernt) |
-| Zweiter schneller Tipp auf dieselbe Zelle | Ersetzt den ersten Zug und setzt stattdessen eine Krone |
-| Langer Druck | Krone setzen bzw. entfernen |
-| Wischen über Zeile/Spalte | Alle überstrichenen leeren Felder werden als ein Zug mit X markiert |
-| Modus-Schaltfläche | Wechselt zwischen X-Modus und Kronen-Modus (Tippen setzt dann Kronen) |
-| „Rückgängig“ | Macht den letzten Zug samt automatischer X rückgängig |
+| Tap | Empty cell ↔ X (an existing crown is removed) |
+| Second quick tap on the same cell | Replaces the first tap and places a crown instead |
+| Long press | Place or remove a crown |
+| Swipe along a row/column | Marks all swept empty cells with X as a single move |
+| Mode button | Switches between X mode and crown mode (tapping then places crowns) |
+| "Undo" | Reverts the last move including automatic X marks |
 
-### Spielmodi und Optionen
+### Modes and options
 
-- **Fairer Modus (Standard):** Ein neuer Regelkonflikt kostet erst nach der Schonfrist von 1,5 Sekunden ein Herz – wer die Krone rechtzeitig verschiebt oder den Zug zurücknimmt, verliert kein Herz. Bereits abgezogene Herzen werden nicht erstattet. Pro Zug wird höchstens ein Herz abgezogen.
-- **Strenger Modus:** Jede Krone, die nicht zur Lösung gehört, kostet sofort ein Herz; zusätzlich werden solche Kronen rot markiert.
-- **Automatisch X setzen:** Wird eine Krone ohne Konflikt gesetzt, werden Zeile, Spalte, Region und die acht Nachbarfelder automatisch mit X belegt.
+- **Fair mode (default):** A new rule conflict costs a heart only after the 1.5-second grace period — moving the crown or undoing the move in time costs nothing. Hearts already lost are never refunded. At most one heart is lost per move.
+- **Strict mode:** Any crown that is not part of the solution immediately costs a heart; such crowns are also highlighted in red.
+- **Automatic X:** When a crown is placed without a conflict, its row, column, region, and the eight neighboring cells are automatically marked with X.
 
-## Technischer Aufbau
+## Technical overview
 
-- **Sprache:** Kotlin 2.2
-- **UI:** Jetpack Compose mit Material 3, eigenes `Canvas`-Spielfeld
-- **Architektur:** Unveränderliche Spiellogik (`engine`) getrennt von UI und Android-Anbindung; `PuzzleViewModel` hält den Zustand als `StateFlow`
-- **Mindest-SDK:** 24, **Compile-/Target-SDK:** 37
-- **Build:** Gradle Wrapper (AGP 9.5), Versionen zentral in `gradle/libs.versions.toml`
+- **Language:** Kotlin 2.2
+- **UI:** Jetpack Compose with Material 3, custom `Canvas` board
+- **Architecture:** Immutable game logic (`engine`) separated from UI and Android integration; `PuzzleViewModel` holds the state as a `StateFlow`
+- **Minimum SDK:** 24, **compile/target SDK:** 37
+- **Build:** Gradle wrapper (AGP 9.5), versions centralized in `gradle/libs.versions.toml`
 
-### Projektstruktur
+### Project structure
 
 ```
 app/src/main/java/com/example/meinpuzzle/
-├── MainActivity.kt          Einstiegspunkt, Theme, Haptik-Anbindung
-├── PuzzleViewModel.kt       Zustand, Timer, Generierung, Persistenz, Eingabe-Logik
-├── Settings.kt              Settings- und Spielspeicher (SharedPreferences)
+├── MainActivity.kt          Entry point, theme, haptics integration
+├── PuzzleViewModel.kt       State, timer, generation, persistence, input handling
+├── Settings.kt              Settings and game storage (SharedPreferences)
 ├── engine/
-│   ├── Models.kt            Puzzle, Board, Zellzustände, Konfliktregeln
-│   ├── GameState.kt         Zuglogik, Herzen, Undo, Konflikt-Schonfrist, Status
-│   ├── Generator.kt         Zufällige Rätselerzeugung mit Eindeutigkeitsreparatur
-│   ├── Solver.kt            Backtracking-Solver (Bitmasken)
-│   └── GameSerializer.kt    Versionierte Text-Serialisierung des Spielstands
+│   ├── Models.kt            Puzzle, board, cell states, conflict rules
+│   ├── GameState.kt         Move logic, hearts, undo, conflict grace period, status
+│   ├── Generator.kt         Random puzzle generation with uniqueness repair
+│   ├── Solver.kt            Backtracking solver (bitmasks)
+│   └── GameSerializer.kt    Versioned text serialization of the game state
 └── ui/
-    ├── GameScreen.kt        Layout, HUD, Dialoge, Einstellungen, Regeln
-    ├── BoardView.kt         Canvas-Spielfeld, Gestenerkennung, Animationen
-    └── theme/               Farben, Typografie, Theme inkl. Spielfeld-Palette
+    ├── GameScreen.kt        Layout, HUD, dialogs, settings, rules
+    ├── BoardView.kt         Canvas board, gesture detection, animations
+    └── theme/               Colors, typography, theme including board palette
 ```
 
-### Rätselgenerierung
+### Puzzle generation
 
-1. Eine gültige Kronenplatzierung wird zufällig gewürfelt.
-2. Um die Kronen herum wachsen per Zufall `N` zusammenhängende Farbregionen.
-3. Der `Solver` prüft die Eindeutigkeit der Lösung. Bei Mehrdeutigkeit werden Randzellen der Alternativlösung in benachbarte Regionen umgehängt, wobei die Zusammenhangseigenschaft erhalten bleibt (bis zu 50 Reparaturversuche, danach neuer Versuch).
+1. A valid crown placement is rolled at random.
+2. `N` connected colored regions grow randomly around the crowns.
+3. The `Solver` checks that the solution is unique. If it is ambiguous, border cells of the alternative solution are moved into neighboring regions while preserving connectivity (up to 50 repair attempts, then a fresh attempt).
 
-### Persistenz
+### Persistence
 
-Einstellungen und das laufende Spiel werden ausschließlich lokal in `SharedPreferences` gespeichert. Gespeicherte Spiele sind versioniert (`v1`) und werden beim Laden vollständig validiert (u. a. eindeutige Lösung, gültige Felder und Zug-Historie); bei Fehlern startet die App mit einem neuen Rätsel. Beendete Spiele werden verworfen.
+Settings and the running game are stored exclusively locally in `SharedPreferences`. Saved games are versioned (`v1`) and fully validated when loaded (including unique solution, valid cells, and move history); on any error the app starts with a new puzzle. Finished games are discarded.
 
-## Bauen und Ausführen
+## Build and run
 
-Voraussetzungen: Android Studio mit Android SDK (API 37) und ein JDK, das den Gradle-Wrapper ausführen kann. Der SDK-Pfad wird in der lokalen, nicht versionierten `local.properties` gesetzt.
+Prerequisites: Android Studio with the Android SDK (API 37) and a JDK capable of running the Gradle wrapper. The SDK path is set in the local, untracked `local.properties`.
 
 ```bash
-# Debug-APK bauen
+# Build debug APK
 ./gradlew assembleDebug
 
-# Unit-Tests der Spiellogik ausführen
+# Run game logic unit tests
 ./gradlew test
 
-# Instrumentierte Tests auf einem Gerät/Emulator
+# Run instrumented tests on a device/emulator
 ./gradlew connectedAndroidTest
 ```
 
-Alternativ lässt sich das Projekt in Android Studio öffnen und über die Run-Konfiguration auf einem Gerät oder Emulator starten.
+Alternatively, open the project in Android Studio and start it via the run configuration on a device or emulator.
 
 ## Tests
 
-Die Engine ist durch Unit-Tests unter `app/src/test/.../engine/` abgedeckt:
+The engine is covered by unit tests under `app/src/test/.../engine/`:
 
-- `GameStateTest` – Züge, Undo, Herzen, Schonfrist, strenge/faire Regeln, Sieg/Niederlage
-- `GeneratorTest` – erzeugte Rätsel sind gültig und eindeutig lösbar
-- `SolverTest` – Lösungszählung und Eindeutigkeitsprüfung
-- `GameSerializerTest` – Serialisieren/Deserialisieren und Ablehnung ungültiger Daten
+- `GameStateTest` – moves, undo, hearts, grace period, strict/fair rules, win/loss
+- `GeneratorTest` – generated puzzles are valid and uniquely solvable
+- `SolverTest` – solution counting and uniqueness checks
+- `GameSerializerTest` – serialization/deserialization and rejection of invalid data

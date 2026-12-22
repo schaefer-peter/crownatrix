@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 
 data class UiState(
     val size: Int = Puzzle.DEFAULT_SIZE,
-    /** null, solange ein Rätsel generiert wird. */
+    /** null while a puzzle is being generated. */
     val game: GameState? = null,
     val seconds: Int = 0,
     val queenMode: Boolean = false,
@@ -104,7 +104,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    /** Erzeugt das nächste Rätsel gleicher Größe vorab, damit „Neues Spiel“ sofort startet. */
+    /** Pre-generates the next puzzle of the same size so "New Game" starts immediately. */
     private fun prefetch(size: Int) {
         if (prefetchJob?.isActive == true || synchronized(prefetched) { prefetched.containsKey(size) }) return
         prefetchJob = viewModelScope.launch(Dispatchers.Default) {
@@ -113,13 +113,13 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    /** Timer pausieren, solange die App nicht sichtbar ist. */
+    /** Pause the timer while the app is not visible. */
     fun setPaused(value: Boolean) {
         paused = value
         if (value) persist()
     }
 
-    /** Offenes Spiel speichern, damit es beim nächsten Öffnen fortgesetzt wird; beendete Spiele werden verworfen. */
+    /** Save the running game so it resumes on next open; finished games are discarded. */
     private fun persist() {
         val s = _state.value
         val game = s.game
@@ -130,7 +130,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    /** Tippen: X umschalten; ein zweiter schneller Tipp auf dieselbe Zelle setzt stattdessen eine Figur. */
+    /** Tap: toggle X; a second quick tap on the same cell places a crown instead. */
     fun onCellTap(index: Int) {
         val t = now()
         val queenMode = _state.value.queenMode
@@ -151,7 +151,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         updateGame { it.toggleQueen(index, rules(), now()) }
     }
 
-    /** Wischen entlang einer Zeile/Spalte: alle überstrichenen leeren Zellen werden mit X markiert (ein Undo-Schritt). */
+    /** Swipe along a row/column: all swept empty cells are marked with X (one undo step). */
     fun onCellsSwipe(indices: List<Int>) {
         lastTapIndex = -1
         updateGame { it.markCells(indices, rules(), now()) }
@@ -184,7 +184,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         if ((new.pending.keys - old.pending.keys).isNotEmpty()) scheduleSettle()
     }
 
-    /** Nach der Schonfrist werden noch bestehende neue Konflikte mit einem Herz bestraft. */
+    /** After the grace period, new conflicts that still exist cost a heart. */
     private fun scheduleSettle() {
         viewModelScope.launch {
             delay(GameState.GRACE_MS + 50)

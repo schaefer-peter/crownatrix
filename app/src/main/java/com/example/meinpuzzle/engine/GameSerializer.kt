@@ -1,12 +1,12 @@
 package com.example.meinpuzzle.engine
 
-/** Ein laufendes Spiel samt UI-nahen Werten, die beim Fortsetzen erhalten bleiben sollen. */
+/** A running game plus UI-related values that should be preserved when resuming. */
 data class SavedGame(val game: GameState, val seconds: Int, val queenMode: Boolean)
 
 /**
- * Text-Serialisierung eines laufenden Spiels (reines Kotlin, versioniert, ohne JSON-Abhängigkeit).
- * Nur Spiele im Status PLAYING werden gespeichert. Beim Laden wird alles geprüft; bei jedem Fehler
- * liefert [deserialize] null, und die App startet ein neues Spiel.
+ * Text serialization of a running game (pure Kotlin, versioned, without JSON dependency).
+ * Only games with status PLAYING are saved. Everything is validated on load; on any error
+ * [deserialize] returns null and the app starts a new game.
  */
 object GameSerializer {
     private const val VERSION = "v1"
@@ -33,8 +33,8 @@ object GameSerializer {
     }
 
     /**
-     * Stellt ein Spiel wieder her. Konflikte aus der Schonfrist bekommen die Frist neu ab [now],
-     * da Zeitstempel eines früheren Prozesses nicht vergleichbar sind.
+     * Restores a game. Conflicts within the grace period get a fresh grace period starting at [now],
+     * since timestamps from an earlier process are not comparable.
      */
     fun deserialize(text: String, now: Long = 0L): SavedGame? = try {
         parse(text, now)
@@ -58,7 +58,7 @@ object GameSerializer {
         if (cellsText.length != size * size) return null
         val board = Board(puzzle, cellsText.map { decode(it) ?: return null })
 
-        // Integrität: genau eine Lösung, und sie entspricht der gespeicherten.
+        // Integrity: exactly one solution, and it matches the stored one.
         if (Solver.solutions(size, puzzle.regions, 2) != listOf(puzzle.solution)) return null
 
         val hearts = field("hearts").toInt()

@@ -3,12 +3,12 @@ package com.example.meinpuzzle.engine
 import kotlin.random.Random
 
 /**
- * Erzeugt Rätsel mit genau einer Lösung:
- * 1. gültige Figurenplatzierung würfeln,
- * 2. N zusammenhängende Regionen um die Figuren wachsen lassen,
- * 3. per Solver prüfen; bei Mehrdeutigkeit gezielt Randzellen umhängen (Regionen bleiben zusammenhängend).
+ * Generates puzzles with exactly one solution:
+ * 1. roll a valid crown placement,
+ * 2. grow N connected regions around the crowns,
+ * 3. check with the solver; if ambiguous, reassign border cells (regions stay connected).
  *
- * [checkCancelled] darf eine Exception werfen, um die Generierung abzubrechen.
+ * [checkCancelled] may throw an exception to cancel generation.
  */
 class PuzzleGenerator(private val random: Random = Random.Default, private val maxRepairs: Int = MAX_REPAIRS) {
 
@@ -59,8 +59,8 @@ class PuzzleGenerator(private val random: Random = Random.Default, private val m
     }
 
     /**
-     * Hängt eine Zelle der Alternativlösung in eine Nachbarregion um, sodass diese Alternative
-     * (meist) ungültig wird. Die geplante Lösung bleibt gültig, da ihre Zellen nie bewegt werden.
+     * Moves a cell of the alternative solution into a neighboring region so that this alternative
+     * (usually) becomes invalid. The intended solution stays valid because its cells are never moved.
      */
     private fun repair(size: Int, regions: IntArray, queens: List<Int>, alt: List<Int>): Boolean {
         val planted = queens.indices.map { it * size + queens[it] }.toSet()
@@ -78,7 +78,7 @@ class PuzzleGenerator(private val random: Random = Random.Default, private val m
         return false
     }
 
-    /** Prüft, ob die Region von [cell] zusammenhängend bleibt, wenn [cell] entfernt wird. */
+    /** Checks whether the region of [cell] stays connected when [cell] is removed. */
     private fun staysConnected(size: Int, regions: IntArray, cell: Int): Boolean {
         val region = regions[cell]
         val cells = regions.indices.filter { regions[it] == region && it != cell }

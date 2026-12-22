@@ -19,7 +19,7 @@ class GameSerializerTest {
             .toggleQueen(solutionCell(2), rules, 10)
             .markCells((0 until 8).map { puzzle.index(6, it) }, rules, 20)
             .toggleQueen(solutionCell(0), rules, 30)
-            .toggleQueen(puzzle.index(0, badCol), rules, 40) // erzeugt Konflikt (pending)
+            .toggleQueen(puzzle.index(0, badCol), rules, 40) // creates conflict (pending)
     }
 
     @Test
@@ -47,10 +47,10 @@ class GameSerializerTest {
     fun restoredGameBehavesLikeTheOriginal() {
         val game = midGame()
         val g = GameSerializer.deserialize(GameSerializer.serialize(SavedGame(game, 0, false)))!!.game
-        // Undo funktioniert über den Neustart hinweg, auch für Mehrzellen-Züge
+        // Undo works across restart, also for multi-cell moves
         assertEquals(game.undo(rules).board.cells, g.undo(rules).board.cells)
         assertEquals(game.undo(rules).undo(rules).undo(rules).board.cells, g.undo(rules).undo(rules).undo(rules).board.cells)
-        // Schonfrist startet neu, danach wird das Herz abgezogen
+        // Grace period restarts, afterwards the heart is deducted
         assertEquals(g.hearts, g.settleConflicts(GameState.GRACE_MS - 1).hearts)
         assertEquals(g.hearts - 1, g.settleConflicts(GameState.GRACE_MS).hearts)
     }
@@ -83,10 +83,10 @@ class GameSerializerTest {
         assertNull(GameSerializer.deserialize(valid.replace("hearts=3", "hearts=9")))
         assertNull(GameSerializer.deserialize(valid.lines().filterNot { it.startsWith("cells=") }.joinToString("\n")))
         assertNull(GameSerializer.deserialize(valid.take(valid.length / 2)))
-        // Zellen mit ungültigem Zeichen
+        // Cells with invalid character
         val cellsLine = valid.lines().first { it.startsWith("cells=") }
         assertNull(GameSerializer.deserialize(valid.replace(cellsLine, "cells=" + "?".repeat(64))))
-        // Lösung passt nicht zu den Regionen
+        // Solution does not match the regions
         val solLine = valid.lines().first { it.startsWith("solution=") }
         val wrong = puzzle.solution.reversed().let { if (it == puzzle.solution) it.drop(1) + it.first() else it }
         assertNull(GameSerializer.deserialize(valid.replace(solLine, "solution=" + wrong.joinToString(","))))

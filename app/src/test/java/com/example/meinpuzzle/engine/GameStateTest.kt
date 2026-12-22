@@ -17,19 +17,19 @@ class GameStateTest {
     private fun start() = GameState(Board(puzzle))
     private fun solutionCell(row: Int) = puzzle.index(row, puzzle.solution[row])
 
-    /** Eine Zelle, die nicht zur Lösung gehört und keine Figur der Zeilen 0..[rows) berührt/teilt. */
+    /** A cell that is not part of the solution and does not touch/share a crown in rows 0..[rows). */
     private fun harmlessWrongCell(): Int = (0 until 64).first { cell ->
         !puzzle.isSolutionCell(cell) &&
             start().toggleQueen(cell).board.conflicts().isEmpty()
     }
 
-    /** Falsche Zelle, die mit der Lösungsfigur in [row] kollidiert (gleiche Zeile, andere Spalte). */
+    /** Wrong cell that conflicts with the solution crown in [row] (same row, different column). */
     private fun conflictingCellFor(row: Int): Int {
         val col = (0 until 8).first { it != puzzle.solution[row] }
         return puzzle.index(row, col)
     }
 
-    // --- Konflikt-Erkennung -------------------------------------------------------------------
+    // --- Conflict detection -------------------------------------------------------------------
 
     @Test
     fun detectsAllConflictKinds() {
@@ -37,7 +37,7 @@ class GameStateTest {
         val sameRow = puzzle.index(0, (0 until 8).first { it != puzzle.solution[0] })
         val sameCol = puzzle.index((1 until 8).first { r -> r > 1 }, puzzle.solution[0])
         val diagonal = puzzle.index(1, puzzle.solution[0] + if (puzzle.solution[0] < 7) 1 else -1)
-        // Gleiche Region ohne Zeilen-/Spalten-/Nachbarschaftsbezug (falls die Region so eine Zelle hat)
+        // Same region without row/column/adjacency relation (if the region has such a cell)
         val sameRegion = (0 until 64).firstOrNull { c ->
             c / 8 > 1 && c % 8 != puzzle.solution[0] && puzzle.regionAt(c) == puzzle.regionAt(a)
         }
@@ -62,7 +62,7 @@ class GameStateTest {
         assertEquals(GameState.MAX_HEARTS, game.hearts)
     }
 
-    // --- Fairer Modus --------------------------------------------------------------------------
+    // --- Fair mode -----------------------------------------------------------------------------
 
     @Test
     fun fairModeDoesNotPenalizeDeviationFromSolution() {
@@ -81,7 +81,7 @@ class GameStateTest {
         assertEquals(GameState.MAX_HEARTS, game.settleConflicts(1000 + grace - 1).hearts)
         val settled = game.settleConflicts(1000 + grace)
         assertEquals(GameState.MAX_HEARTS - 1, settled.hearts)
-        // Derselbe Konflikt wird nicht ein zweites Mal bestraft
+        // The same conflict is not penalized a second time
         assertEquals(GameState.MAX_HEARTS - 1, settled.settleConflicts(100 * grace).hearts)
     }
 
@@ -90,7 +90,7 @@ class GameStateTest {
         val bad = conflictingCellFor(0)
         val moved = start().toggleQueen(solutionCell(0), fair, 0)
             .toggleQueen(bad, fair, 1000)
-            .toggleQueen(bad, fair, 1500) // Figur wieder entfernt
+            .toggleQueen(bad, fair, 1500) // crown removed again
             .settleConflicts(10 * grace)
         assertEquals(GameState.MAX_HEARTS, moved.hearts)
         assertTrue(moved.pending.isEmpty())
@@ -98,7 +98,7 @@ class GameStateTest {
 
     @Test
     fun oneHeartPerMoveEvenWithSeveralConflicts() {
-        // C teilt die Spalte mit A (Zeile 0) und die Zeile mit B (Zeile 5): zwei Konflikte durch einen Zug.
+        // C shares the column with A (row 0) and the row with B (row 5): two conflicts from one move.
         val c = puzzle.index(5, puzzle.solution[0])
         val game = start().toggleQueen(solutionCell(0), fair, 0).toggleQueen(solutionCell(5), fair, 0)
             .toggleQueen(c, fair, 500)
@@ -110,12 +110,12 @@ class GameStateTest {
     fun conflictBetweenExistingQueensCanBeSolvedByRemovingOne() {
         val bad = conflictingCellFor(0)
         val game = start().toggleQueen(solutionCell(0), fair, 0).toggleQueen(bad, fair, 0)
-            .settleConflicts(grace) // 1 Herz weg
+            .settleConflicts(grace) // 1 heart lost
         assertEquals(GameState.MAX_HEARTS - 1, game.hearts)
         val fixed = game.toggleQueen(bad, fair, grace + 10)
         assertTrue(fixed.errorCells().isEmpty())
         assertTrue(fixed.charged.isEmpty())
-        // Erneutes Setzen ist ein neuer Konflikt und kostet erneut
+        // Placing again creates a new conflict and costs again
         val again = fixed.toggleQueen(bad, fair, grace + 20).settleConflicts(3 * grace)
         assertEquals(GameState.MAX_HEARTS - 2, again.hearts)
     }
@@ -126,8 +126,8 @@ class GameStateTest {
         var t = 0L
         repeat(GameState.MAX_HEARTS) {
             val bad = conflictingCellFor(0)
-            game = game.toggleQueen(bad, fair, t).settleConflicts(t + grace) // Konflikt entsteht und wird bezahlt
-            game = game.toggleQueen(bad, fair, t + grace + 1) // entfernen, um erneut zu setzen
+            game = game.toggleQueen(bad, fair, t).settleConflicts(t + grace) // conflict is created and paid
+            game = game.toggleQueen(bad, fair, t + grace + 1) // remove to place again
             t += 10 * grace
         }
         assertEquals(0, game.hearts)
@@ -135,7 +135,7 @@ class GameStateTest {
         assertEquals(game, game.tap(0, fair, t))
     }
 
-    // --- Strenger Modus ------------------------------------------------------------------------
+    // --- Strict mode ---------------------------------------------------------------------------
 
     @Test
     fun strictModePenalizesDeviationImmediately() {
@@ -205,15 +205,15 @@ class GameStateTest {
     fun undoRestoringAQueenCanRecreateAConflictAsNewPending() {
         val bad = conflictingCellFor(0)
         val a = solutionCell(0)
-        // bad zuerst, dann a entfernen? -> a setzen (Konflikt), a entfernen, undo stellt a wieder her
+        // bad first, then remove a? -> place a (conflict), remove a, undo restores a
         var game = start().toggleQueen(bad, fair, 0).toggleQueen(a, fair, 0).settleConflicts(grace)
-        game = game.toggleQueen(a, fair, grace + 1) // a entfernt, Konflikt gelöst
-        val restored = game.undo(fair, grace + 2) // a wieder da -> neuer Konflikt, noch kein Abzug
+        game = game.toggleQueen(a, fair, grace + 1) // a removed, conflict resolved
+        val restored = game.undo(fair, grace + 2) // a is back -> new conflict, not charged yet
         assertEquals(game.hearts, restored.hearts)
         assertEquals(1, restored.pending.size)
     }
 
-    // --- Events / Spielende --------------------------------------------------------------------
+    // --- Events / game end ---------------------------------------------------------------------
 
     @Test
     fun eventsReflectTransitions() {
@@ -251,7 +251,7 @@ class GameStateTest {
         assertTrue(GameState.blockedCells(puzzle, wrong).all { game.board[it] == CellState.MARKED_X })
     }
 
-    // --- Doppeltipp und Wischen ----------------------------------------------------------------
+    // --- Double tap and swipe ------------------------------------------------------------------
 
     @Test
     fun doubleTapReplacesFirstTapWithQueenAndUndoesInOneStep() {
@@ -269,11 +269,11 @@ class GameStateTest {
     fun doubleTapOnMarkedCellAndOnQueen() {
         val cell = solutionCell(2)
         val marked = start().tap(cell, fair, 0)
-        // Zelle war schon X: erster Tipp -> leer, zweiter -> Figur (ursprünglicher X-Zustand wird beim Undo erhalten)
+        // Cell was already X: first tap -> empty, second -> crown (original X state is preserved by undo)
         val game = marked.tap(cell, fair, 10).doubleTap(cell, fair, 20)
         assertEquals(CellState.QUEEN, game.board[cell])
         assertEquals(CellState.MARKED_X, game.undo(fair, 30).board[cell])
-        // Doppeltipp auf eine Figur entfernt sie wieder (wie einfaches Umschalten)
+        // Double tap on a crown removes it again (like a simple toggle)
         val queen = start().toggleQueen(cell, fair, 0)
         assertEquals(CellState.EMPTY, queen.tap(cell, fair, 10).doubleTap(cell, fair, 20).board[cell])
     }
@@ -307,12 +307,12 @@ class GameStateTest {
         assertEquals(CellState.QUEEN, game.board[queen])
         assertEquals(CellState.MARKED_X, game.board[marked])
         assertEquals(7, colCells.count { game.board[it] == CellState.MARKED_X })
-        // Undo stellt nur die neu markierten Zellen zurück
+        // Undo resets only the newly marked cells
         val undone = game.undo(fair, 20)
         assertEquals(CellState.QUEEN, undone.board[queen])
         assertEquals(CellState.MARKED_X, undone.board[marked])
         assertEquals(1, colCells.count { undone.board[it] == CellState.MARKED_X })
-        // Nichts zu markieren -> kein neuer Zug
+        // Nothing to mark -> no new move
         assertEquals(game, game.markCells(colCells, fair, 30))
     }
 

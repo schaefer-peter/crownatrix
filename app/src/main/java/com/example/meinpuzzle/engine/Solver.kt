@@ -1,9 +1,9 @@
 package com.example.meinpuzzle.engine
 
-/** Backtracking-Solver: je Zeile eine Figur; Spalten- und Regionsbelegung als Bitmasken. */
+/** Backtracking solver: one crown per row; column and region occupancy as bitmasks. */
 object Solver {
 
-    /** Liefert bis zu [limit] verschiedene Lösungen (jeweils Spalte pro Zeile). */
+    /** Returns up to [limit] different solutions (each as column per row). */
     fun solutions(size: Int, regions: List<Int>, limit: Int = 2): List<List<Int>> {
         require(regions.size == size * size) { "regions must have size*size entries" }
         require(size in 1..30) { "unsupported size" }
@@ -31,7 +31,7 @@ object Solver {
         return found
     }
 
-    /** Anzahl Lösungen, gedeckelt bei [limit] (Standard 2: 0 = keine, 1 = eindeutig, 2 = mehrdeutig). */
+    /** Number of solutions, capped at [limit] (default 2: 0 = none, 1 = unique, 2 = ambiguous). */
     fun countSolutions(size: Int, regions: List<Int>, limit: Int = 2): Int =
         solutions(size, regions, limit).size
 

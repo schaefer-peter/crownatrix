@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            // Systemleisten passend zum gewählten Theme (nicht nur zum System-Theme).
+            // System bars matching the selected theme (not just the system theme).
             DisposableEffect(dark) {
                 enableEdgeToEdge(
                     statusBarStyle = if (dark) SystemBarStyle.dark(Color.TRANSPARENT)

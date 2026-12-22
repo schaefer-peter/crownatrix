@@ -59,10 +59,10 @@ fun BoardView(
     val thick = with(density) { (if (n >= 9) 3.dp else 3.5.dp).toPx() }
     val minStroke = with(density) { 2.dp.toPx() }
 
-    // Während des Wischens überstrichene Zellen (werden beim Loslassen als X übernommen).
+    // Cells swept over during a swipe (applied as X marks on release).
     var preview by remember(board.puzzle) { mutableStateOf<List<Int>>(emptyList()) }
 
-    // Pro Zelle ein Animationsfortschritt (0→1), der beim Wechsel des Zellzustands neu startet.
+    // An animation progress (0→1) per cell that restarts when the cell state changes.
     val cellAnims = remember(board.puzzle) { List(n * n) { Animatable(1f) } }
     val previous = remember(board.puzzle) { arrayOf(board.cells) }
     LaunchedEffect(board.cells) {
@@ -78,7 +78,7 @@ fun BoardView(
         }
     }
 
-    // Gewinn: eine Lichtwelle läuft diagonal über das Feld.
+    // Win: a wave of light travels diagonally across the board.
     val wave = remember(board.puzzle) { Animatable(0f) }
     LaunchedEffect(won) {
         if (won) {
@@ -101,7 +101,7 @@ fun BoardView(
                     val startCell = startRow * n + startCol
                     val slop = viewConfiguration.touchSlop
 
-                    // Phase 1: Tippen, langer Druck oder Beginn eines Wischens unterscheiden.
+                    // Phase 1: distinguish tap, long press, or start of a swipe.
                     val outcome = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                         var result = GestureResult.CANCEL
                         while (true) {
@@ -120,7 +120,7 @@ fun BoardView(
                         GestureResult.TAP -> onTap(startCell)
                         GestureResult.CANCEL -> Unit
                         GestureResult.DRAG -> {
-                            // Phase 2: Achse bei der ersten Bewegung festlegen, überstrichene Zellen als Vorschau sammeln.
+                            // Phase 2: lock the axis on first movement, collect swept cells for preview.
                             var horizontal: Boolean? = null
                             var swept = emptyList<Int>()
                             while (true) {
@@ -217,7 +217,7 @@ private fun DrawScope.drawCross(center: Offset, half: Float, stroke: Float, colo
     drawLine(color, center - Offset(half, -half), center + Offset(half, -half), stroke, StrokeCap.Round)
 }
 
-/** Krone mit dünner Kontur, damit sie auf jeder Regionsfarbe lesbar bleibt. */
+/** Crown with a thin outline so it stays legible on every region color. */
 private fun DrawScope.drawCrown(center: Offset, w: Float, fill: Color, outline: Color, outlineWidth: Float) {
     val h = w * 0.78f
     val left = center.x - w / 2

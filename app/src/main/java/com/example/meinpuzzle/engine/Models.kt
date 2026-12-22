@@ -3,8 +3,8 @@ package com.example.meinpuzzle.engine
 enum class CellState { EMPTY, MARKED_X, QUEEN }
 
 /**
- * Unveränderliches Rätsel: [regions] enthält zeilenweise die Regions-ID (0 until size) jeder Zelle,
- * [solution] pro Zeile die Spalte der Figur.
+ * Immutable puzzle: [regions] contains the region ID (0 until size) of each cell, row by row;
+ * [solution] contains the column of the crown for each row.
  */
 class Puzzle(val size: Int, val regions: List<Int>, val solution: List<Int>) {
     init {
@@ -27,7 +27,7 @@ class Puzzle(val size: Int, val regions: List<Int>, val solution: List<Int>) {
     }
 }
 
-/** Aktueller Spielerzustand auf einem [Puzzle]. Unveränderlich. */
+/** Current player state on a [Puzzle]. Immutable. */
 class Board(val puzzle: Puzzle, val cells: List<CellState> = List(puzzle.size * puzzle.size) { CellState.EMPTY }) {
     val size get() = puzzle.size
 
@@ -42,7 +42,7 @@ class Board(val puzzle: Puzzle, val cells: List<CellState> = List(puzzle.size * 
 
     val queens: List<Int> get() = cells.indices.filter { cells[it] == CellState.QUEEN }
 
-    /** Alle Figurenpaare (a < b, Zellindizes), die gegen eine Regel verstoßen (Zeile, Spalte, Region oder Berührung). */
+    /** All pairs of crowns (a < b, cell indices) that violate a rule (row, column, region, or touching). */
     fun conflictPairs(): Set<Pair<Int, Int>> {
         val q = queens
         val result = HashSet<Pair<Int, Int>>()
@@ -54,14 +54,14 @@ class Board(val puzzle: Puzzle, val cells: List<CellState> = List(puzzle.size * 
         return result
     }
 
-    /** Indizes aller Figuren, die an mindestens einem Regelverstoß beteiligt sind. */
+    /** Indices of all crowns involved in at least one rule violation. */
     fun conflicts(): Set<Int> = conflictPairs().flatMapTo(HashSet()) { listOf(it.first, it.second) }
 
     fun isSolved(): Boolean = queens.size == size && conflicts().isEmpty()
 }
 
 object RuleChecker {
-    /** Zwei Figuren verstoßen gegeneinander, wenn sie Zeile/Spalte/Region teilen oder sich (auch diagonal) berühren. */
+    /** Two crowns conflict if they share a row/column/region or touch (including diagonally). */
     fun conflict(puzzle: Puzzle, a: Int, b: Int): Boolean {
         val n = puzzle.size
         val dr = Math.abs(a / n - b / n)

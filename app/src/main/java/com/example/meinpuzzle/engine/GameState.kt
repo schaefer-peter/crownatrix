@@ -2,70 +2,70 @@ package com.example.meinpuzzle.engine
 
 enum class GameStatus { PLAYING, WON, LOST }
 
-/** Rückgabe für Haptik/Feedback der UI. */
+/** Event returned for UI haptics/feedback. */
 enum class GameEvent { MARK, QUEEN, CONFLICT, MISTAKE, WON, LOST }
 
-/** Zelle [index] hatte vorher [previous]. */
+/** Cell [index] previously had state [previous]. */
 data class Change(val index: Int, val previous: CellState)
 
-/** Ein rückgängig machbarer Zug; kann mehrere Zellen umfassen (Figur + automatische X). */
+/** An undoable move; may span multiple cells (crown + automatic X marks). */
 data class Move(val changes: List<Change>)
 
-/** Zwei sich widersprechende Figuren (Zellindizes, kleinerer zuerst). */
+/** Two conflicting crowns (cell indices, smaller one first). */
 typealias ConflictPair = Pair<Int, Int>
 
 /**
- * Regelvarianten:
- * - [autoX]: bei einer Figur ohne Konflikt gesperrte Felder automatisch mit X belegen.
- * - [strict]: sofortiger Herz-Abzug für jede Figur, die nicht zur Lösung gehört
- *   (aus = fair: nur Regelkonflikte kosten ein Herz).
+ * Rule variants:
+ * - [autoX]: automatically mark blocked cells with X when placing a crown without a conflict.
+ * - [strict]: immediate heart loss for any crown that is not part of the solution
+ *   (off = fair: only rule conflicts cost a heart).
  */
 data class Rules(val autoX: Boolean = false, val strict: Boolean = false)
 
 /**
- * Reine Spiellogik (unveränderlich), zeitgesteuert über explizite Zeitstempel [now] in Millisekunden.
+ * Pure game logic (immutable), driven by explicit timestamps [now] in milliseconds.
  *
- * Fairer Modus: Ein neu entstandener Regelkonflikt wird sofort markiert, kostet aber erst nach der
- * Schonfrist [GRACE_MS] ein Herz ([settleConflicts]) – und nur, wenn er dann noch besteht. Wer die Figur
- * rechtzeitig verschiebt oder per Undo zurücknimmt, zahlt nichts. Bereits abgezogene Herzen werden nie erstattet.
- * Pro Zug wird höchstens ein Herz abgezogen, auch wenn dabei mehrere Konflikte entstehen.
+ * Fair mode: A newly created rule conflict is marked immediately but only costs a heart after the
+ * grace period [GRACE_MS] ([settleConflicts]) — and only if it still exists then. Moving the crown
+ * in time or undoing the move costs nothing. Hearts already lost are never refunded.
+ * At most one heart is lost per move, even if several conflicts arise.
  */
 data class GameState(
     val board: Board,
     val hearts: Int = MAX_HEARTS,
     val history: List<Move> = emptyList(),
     val status: GameStatus = GameStatus.PLAYING,
-    /** Konflikte, die bereits bezahlt sind (oder nicht mehr bezahlt werden müssen). */
+    /** Conflicts that have already been paid for (or no longer need to be paid). */
     val charged: Set<ConflictPair> = emptySet(),
-    /** Neue Konflikte innerhalb der Schonfrist, jeweils mit Entstehungszeit. */
+    /** New conflicts within the grace period, each with its creation time. */
     val pending: Map<ConflictPair, Long> = emptyMap(),
 ) {
     val canUndo get() = status == GameStatus.PLAYING && history.isNotEmpty()
 
-    /** Zellen, die rot markiert werden: Regelkonflikte; im strengen Modus zusätzlich Figuren abseits der Lösung. */
+    /** Cells highlighted in red: rule conflicts; in strict mode also crowns that are not part of the solution. */
     fun errorCells(strict: Boolean = false): Set<Int> =
         if (strict) board.conflicts() + board.queens.filter { !board.puzzle.isSolutionCell(it) } else board.conflicts()
 
-    /** Einfaches Tippen: EMPTY ↔ X; eine Figur wird dabei entfernt. */
+    /** Simple tap: EMPTY ↔ X; a crown is removed in the process. */
     fun tap(index: Int, rules: Rules = Rules(), now: Long = 0L): GameState = when (board[index]) {
         CellState.EMPTY -> set(index, CellState.MARKED_X, rules, now)
         CellState.MARKED_X, CellState.QUEEN -> set(index, CellState.EMPTY, rules, now)
     }
 
-    /** Figur setzen bzw. entfernen. */
+    /** Place or remove a crown. */
     fun toggleQueen(index: Int, rules: Rules = Rules(), now: Long = 0L): GameState =
         set(index, if (board[index] == CellState.QUEEN) CellState.EMPTY else CellState.QUEEN, rules, now)
 
     /**
-     * Zweiter schneller Tipp auf dieselbe Zelle: nimmt die Wirkung des ersten Tippens zurück und schaltet
-     * die Figur um. So ersetzt der Doppeltipp den ersten Zug (ein Zug, ein Undo-Schritt).
+     * Second quick tap on the same cell: reverts the effect of the first tap and toggles
+     * the crown. Thus the double tap replaces the first move (one move, one undo step).
      */
     fun doubleTap(index: Int, rules: Rules = Rules(), now: Long = 0L): GameState {
         val firstTapped = history.lastOrNull()?.changes?.firstOrNull()?.index == index
         return (if (firstTapped) undo(rules, now) else this).toggleQueen(index, rules, now)
     }
 
-    /** Wischen: setzt X auf alle leeren Zellen in [indices] als ein einziger Zug. Figuren und vorhandene X bleiben. */
+    /** Swipe: marks all empty cells in [indices] with X as a single move. Crowns and existing X marks remain. */
     fun markCells(indices: Collection<Int>, rules: Rules = Rules(), now: Long = 0L): GameState {
         if (status != GameStatus.PLAYING) return this
         val targets = indices.distinct().filter { board[it] == CellState.EMPTY }
@@ -75,7 +75,7 @@ data class GameState(
         return track(newBoard, hearts, history + move, rules.strict, now)
     }
 
-    /** Macht den letzten Zug samt aller dabei gesetzten Auto-X atomar rückgängig. Herzen werden nicht erstattet. */
+    /** Atomically undoes the last move including all automatically placed X marks. Hearts are not refunded. */
     fun undo(rules: Rules = Rules(), now: Long = 0L): GameState {
         if (!canUndo) return this
         val move = history.last()
@@ -83,7 +83,7 @@ data class GameState(
         return track(restored, hearts, history.dropLast(1), rules.strict, now)
     }
 
-    /** Zieht nach Ablauf der Schonfrist für noch bestehende neue Konflikte ein Herz pro verursachendem Zug ab. */
+    /** After the grace period, deducts a heart per responsible move for new conflicts that still exist. */
     fun settleConflicts(now: Long): GameState {
         if (status != GameStatus.PLAYING || pending.isEmpty()) return this
         val expired = pending.filter { now - it.value >= GRACE_MS }
@@ -97,7 +97,7 @@ data class GameState(
         )
     }
 
-    /** Ereignis, das der Übergang von [old] nach this ausgelöst hat (null bei Entfernen, Undo, keiner Änderung). */
+    /** Event triggered by the transition from [old] to this (null on removal, undo, or no change). */
     fun eventSince(old: GameState): GameEvent? {
         if (this === old) return null
         return when {
@@ -138,13 +138,13 @@ data class GameState(
         return track(newBoard, newHearts, history + Move(changes), rules.strict, now)
     }
 
-    /** Aktualisiert Konfliktverwaltung und Status nach einer Brettänderung. */
+    /** Updates conflict accounting and status after a board change. */
     private fun track(newBoard: Board, newHearts: Int, newHistory: List<Move>, strict: Boolean, now: Long): GameState {
         val current = newBoard.conflictPairs()
         var newCharged = charged.filterTo(HashSet()) { it in current }
         val newPending = pending.filterKeys { it in current }.toMutableMap()
         val fresh = current.filter { it !in newCharged && it !in newPending }
-        // Streng: Abweichung wird schon beim Setzen bestraft, Folgekonflikte kosten nichts extra.
+        // Strict: deviation is penalized immediately on placement; follow-up conflicts cost nothing extra.
         if (strict) newCharged += fresh else fresh.forEach { newPending[it] = now }
         val newStatus = when {
             newBoard.isSolved() -> GameStatus.WON
@@ -158,7 +158,7 @@ data class GameState(
         const val MAX_HEARTS = 3
         const val GRACE_MS = 1500L
 
-        /** Alle Zellen, die durch eine Figur auf [index] gesperrt sind: Zeile, Spalte, Region und die 8 Nachbarn. */
+        /** All cells blocked by a crown on [index]: row, column, region, and the 8 neighbors. */
         fun blockedCells(puzzle: Puzzle, index: Int): List<Int> =
             (0 until puzzle.size * puzzle.size).filter { it != index && RuleChecker.conflict(puzzle, index, it) }
     }
