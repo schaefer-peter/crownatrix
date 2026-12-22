@@ -1,6 +1,7 @@
 package de.schaefer.crownatrix
 
 import android.content.Context
+import de.schaefer.crownatrix.engine.GameState
 import de.schaefer.crownatrix.engine.Puzzle
 
 /** Per-board-size statistics. */
@@ -11,10 +12,16 @@ data class SizeStats(
     val bestSeconds: Int? = null,
 )
 
-/** Local player statistics: totals, per-size results and the daily streak. */
+/** Stars earned for a solved puzzle: 3 without help, minus one for a hint and one for a lost heart. */
+fun earnedStars(noHints: Boolean, perfect: Boolean): Int =
+    3 - (if (noHints) 0 else 1) - (if (perfect) 0 else 1)
+
+/** Local player statistics: totals, per-size results, stars and the daily streak. */
 data class Stats(
     val totalSolved: Int = 0,
     val totalLost: Int = 0,
+    val totalStars: Int = 0,
+    val perfectSolved: Int = 0,
     val currentStreak: Int = 0,
     val bestStreak: Int = 0,
     val lastDailyDay: Int = 0,
@@ -24,7 +31,15 @@ data class Stats(
     fun size(size: Int): SizeStats = bySize[size] ?: SizeStats()
 
     /** Records a win. [today]/[yesterday] are day keys used to advance the daily streak. */
-    fun recordWin(size: Int, seconds: Int, noHints: Boolean, daily: Boolean, today: Int, yesterday: Int): Stats {
+    fun recordWin(
+        size: Int,
+        seconds: Int,
+        noHints: Boolean,
+        perfect: Boolean,
+        daily: Boolean,
+        today: Int,
+        yesterday: Int,
+    ): Stats {
         val s = size(size)
         val updated = s.copy(
             solved = s.solved + 1,
@@ -38,6 +53,8 @@ data class Stats(
         }
         return copy(
             totalSolved = totalSolved + 1,
+            totalStars = totalStars + earnedStars(noHints, perfect),
+            perfectSolved = perfectSolved + if (perfect) 1 else 0,
             bySize = bySize + (size to updated),
             currentStreak = streak,
             bestStreak = maxOf(bestStreak, streak),
@@ -68,6 +85,8 @@ class StatsStore(context: Context) {
         return Stats(
             totalSolved = prefs.getInt("total_solved", 0),
             totalLost = prefs.getInt("total_lost", 0),
+            totalStars = prefs.getInt("total_stars", 0),
+            perfectSolved = prefs.getInt("perfect_solved", 0),
             currentStreak = prefs.getInt("streak_current", 0),
             bestStreak = prefs.getInt("streak_best", 0),
             lastDailyDay = prefs.getInt("last_daily", 0),
@@ -81,6 +100,8 @@ class StatsStore(context: Context) {
         prefs.edit().apply {
             putInt("total_solved", stats.totalSolved)
             putInt("total_lost", stats.totalLost)
+            putInt("total_stars", stats.totalStars)
+            putInt("perfect_solved", stats.perfectSolved)
             putInt("streak_current", stats.currentStreak)
             putInt("streak_best", stats.bestStreak)
             putInt("last_daily", stats.lastDailyDay)

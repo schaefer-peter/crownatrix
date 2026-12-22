@@ -60,6 +60,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import de.schaefer.crownatrix.Achievement
+import de.schaefer.crownatrix.Achievements
 import de.schaefer.crownatrix.BuildConfig
 import de.schaefer.crownatrix.DayKey
 import de.schaefer.crownatrix.HintStage
@@ -67,6 +69,7 @@ import de.schaefer.crownatrix.R
 import de.schaefer.crownatrix.Stats
 import de.schaefer.crownatrix.ThemeMode
 import de.schaefer.crownatrix.UiState
+import de.schaefer.crownatrix.earnedStars
 import de.schaefer.crownatrix.engine.GameState
 import de.schaefer.crownatrix.engine.GameStatus
 import de.schaefer.crownatrix.engine.Hint
@@ -341,7 +344,8 @@ private fun Hearts(hearts: Int) {
 
 @Composable
 private fun ResultCard(state: UiState) {
-    val status = state.game?.status ?: return
+    val game = state.game ?: return
+    val status = game.status
     val (title, text, container) = when (status) {
         GameStatus.WON -> Triple(
             stringResource(R.string.you_won),
@@ -363,16 +367,27 @@ private fun ResultCard(state: UiState) {
             Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(text, style = MaterialTheme.typography.bodyMedium)
             if (status == GameStatus.WON) {
+                val stars = earnedStars(state.hintsUsed == 0, game.hearts == GameState.MAX_HEARTS)
+                Text(starString(stars), fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
                 Text(
                     text = if (state.hintsUsed == 0) stringResource(R.string.solved_without_hints)
                     else stringResource(R.string.hints_used, state.hintsUsed),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                for (achievement in state.newAchievements) {
+                    Text(
+                        "🏆 " + achievementTitle(achievement),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
 }
+
+private fun starString(stars: Int) = "★".repeat(stars) + "☆".repeat(3 - stars)
 
 @Composable
 private fun BottomBar(state: UiState, actions: GameActions, onNewGame: () -> Unit) {
@@ -457,6 +472,11 @@ private fun StatsDialog(stats: Stats, onDismiss: () -> Unit) {
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("⭐", fontSize = 18.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.stats_stars, stats.totalStars), style = MaterialTheme.typography.bodyMedium)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     for (day in DayKey.recent(14)) {
                         val done = day in stats.solvedDays
@@ -495,10 +515,58 @@ private fun StatsDialog(stats: Stats, onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                HorizontalDivider()
+                Text(stringResource(R.string.achievements), style = MaterialTheme.typography.labelLarge)
+                val unlocked = Achievements.unlocked(stats)
+                for (achievement in Achievement.entries) {
+                    val done = achievement in unlocked
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (done) "🏆" else "🔒", fontSize = 16.sp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                achievementTitle(achievement),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (done) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                achievementDescription(achievement),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
+}
+
+@Composable
+private fun achievementTitle(achievement: Achievement): String = when (achievement) {
+    Achievement.FIRST_WIN -> stringResource(R.string.achievement_first_win_title)
+    Achievement.DAILY_FIRST -> stringResource(R.string.achievement_daily_first_title)
+    Achievement.NO_HINT_6 -> stringResource(R.string.achievement_no_hint_6_title)
+    Achievement.NO_HINT_8 -> stringResource(R.string.achievement_no_hint_8_title)
+    Achievement.NO_HINT_10 -> stringResource(R.string.achievement_no_hint_10_title)
+    Achievement.PERFECT -> stringResource(R.string.achievement_perfect_title)
+    Achievement.STREAK_7 -> stringResource(R.string.achievement_streak_7_title)
+    Achievement.STREAK_30 -> stringResource(R.string.achievement_streak_30_title)
+    Achievement.SOLVED_25 -> stringResource(R.string.achievement_solved_25_title)
+}
+
+@Composable
+private fun achievementDescription(achievement: Achievement): String = when (achievement) {
+    Achievement.FIRST_WIN -> stringResource(R.string.achievement_first_win_desc)
+    Achievement.DAILY_FIRST -> stringResource(R.string.achievement_daily_first_desc)
+    Achievement.NO_HINT_6 -> stringResource(R.string.achievement_no_hint_6_desc)
+    Achievement.NO_HINT_8 -> stringResource(R.string.achievement_no_hint_8_desc)
+    Achievement.NO_HINT_10 -> stringResource(R.string.achievement_no_hint_10_desc)
+    Achievement.PERFECT -> stringResource(R.string.achievement_perfect_desc)
+    Achievement.STREAK_7 -> stringResource(R.string.achievement_streak_7_desc)
+    Achievement.STREAK_30 -> stringResource(R.string.achievement_streak_30_desc)
+    Achievement.SOLVED_25 -> stringResource(R.string.achievement_solved_25_desc)
 }
 
 @Composable

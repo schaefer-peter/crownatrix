@@ -46,6 +46,8 @@ data class UiState(
     /** True while the current game is the shared daily puzzle. */
     val daily: Boolean = false,
     val stats: Stats = Stats(),
+    /** Achievements unlocked by the just-finished game. */
+    val newAchievements: List<Achievement> = emptyList(),
 )
 
 class PuzzleViewModel(application: Application) : AndroidViewModel(application) {
@@ -107,12 +109,12 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         updateSettings { copy(boardSize = size) }
         val ready = synchronized(prefetched) { prefetched.remove(size) }
         if (ready != null) {
-            _state.update { it.copy(size = size, game = GameState(Board(ready)), seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, daily = false) }
+            _state.update { it.copy(size = size, game = GameState(Board(ready)), seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, daily = false, newAchievements = emptyList()) }
             persist()
             prefetch(size)
             return
         }
-        _state.update { it.copy(size = size, game = null, seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, daily = false) }
+        _state.update { it.copy(size = size, game = null, seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, daily = false, newAchievements = emptyList()) }
         persist()
         generationJob = viewModelScope.launch(Dispatchers.Default) {
             val puzzle = generator.generate(size) { ensureActive() }
@@ -130,7 +132,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         val id = ++generationId
         val day = DayKey.today()
         _state.update {
-            it.copy(size = DailyPuzzle.SIZE, game = null, seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, daily = true)
+            it.copy(size = DailyPuzzle.SIZE, game = null, seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, daily = true, newAchievements = emptyList())
         }
         persist()
         generationJob = viewModelScope.launch(Dispatchers.Default) {
@@ -256,13 +258,18 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
     /** Updates the local statistics once a game has finished. */
     private fun recordOutcome(game: GameState, seconds: Int, hintsUsed: Int, daily: Boolean) {
         val stats = _state.value.stats
-        val updated = if (game.status == GameStatus.WON) {
-            stats.recordWin(game.board.size, seconds, hintsUsed == 0, daily, DayKey.today(), DayKey.yesterday())
+        if (game.status == GameStatus.WON) {
+            val noHints = hintsUsed == 0
+            val perfect = game.hearts == GameState.MAX_HEARTS
+            val updated = stats.recordWin(game.board.size, seconds, noHints, perfect, daily, DayKey.today(), DayKey.yesterday())
+            val unlockedNow = Achievements.unlocked(updated) - Achievements.unlocked(stats)
+            statsStore.save(updated)
+            _state.update { it.copy(stats = updated, newAchievements = unlockedNow.toList()) }
         } else {
-            stats.recordLoss(game.board.size)
+            val updated = stats.recordLoss(game.board.size)
+            statsStore.save(updated)
+            _state.update { it.copy(stats = updated, newAchievements = emptyList()) }
         }
-        statsStore.save(updated)
-        _state.update { it.copy(stats = updated) }
     }
 
     /** After the grace period, new conflicts that still exist cost a heart. */
