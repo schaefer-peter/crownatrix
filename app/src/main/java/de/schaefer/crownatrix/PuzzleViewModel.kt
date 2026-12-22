@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.schaefer.crownatrix.engine.Board
+import de.schaefer.crownatrix.engine.CellState
 import de.schaefer.crownatrix.engine.DailyPuzzle
 import de.schaefer.crownatrix.engine.GameEvent
 import de.schaefer.crownatrix.engine.GameMode
@@ -227,10 +228,20 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         updateGame { it.toggleQueen(index, rules(), now()) }
     }
 
-    /** Swipe along a row/column: all swept empty cells are marked with X (one undo step). */
+    /**
+     * Swipe: marks an empty row/column with X, clears a row/column that is already marked,
+     * or toggles each touched cell when the swipe starts on a crown (free brush).
+     */
     fun onCellsSwipe(indices: List<Int>) {
         lastTapIndex = -1
-        updateGame { it.markCells(indices, rules(), now()) }
+        updateGame { game ->
+            val start = indices.firstOrNull() ?: return@updateGame game
+            when (game.board[start]) {
+                CellState.QUEEN -> game.toggleCells(indices, rules(), now())
+                CellState.MARKED_X -> game.clearCells(indices, rules(), now())
+                CellState.EMPTY -> game.markCells(indices, rules(), now())
+            }
+        }
     }
 
     fun undo() = updateGame { it.undo(rules(), now()) }

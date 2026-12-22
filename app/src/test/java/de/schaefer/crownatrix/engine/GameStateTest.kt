@@ -321,5 +321,50 @@ class GameStateTest {
         var game = start()
         for (row in 0 until 8) game = game.toggleQueen(solutionCell(row), fair, 0)
         assertEquals(game, game.markCells(listOf(puzzle.index(0, 0)), fair, 0))
+        assertEquals(game, game.clearCells(listOf(puzzle.index(0, 0)), fair, 0))
+        assertEquals(game, game.toggleCells(listOf(puzzle.index(0, 0)), fair, 0))
+    }
+
+    @Test
+    fun swipeBackClearsMarkedCellsAsOneUndoStep() {
+        val rowCells = (0 until 8).map { puzzle.index(5, it) }
+        val marked = start().markCells(rowCells, fair, 0)
+        val cleared = marked.clearCells(rowCells, fair, 10)
+        assertTrue(cleared.board.cells.all { it == CellState.EMPTY })
+        assertEquals(marked.history.size + 1, cleared.history.size)
+        // Undo brings the marks back
+        assertTrue(rowCells.all { cleared.undo(fair, 20).board[it] == CellState.MARKED_X })
+        // Nothing to clear -> no new move
+        assertEquals(cleared, cleared.clearCells(rowCells, fair, 30))
+    }
+
+    @Test
+    fun clearCellsKeepsQueensAndSkipsEmptyCells() {
+        val colCells = (0 until 8).map { puzzle.index(it, 3) }
+        val queen = colCells[2]
+        val marked = colCells[4]
+        val base = start().toggleQueen(queen, fair, 0).tap(marked, fair, 0)
+        val cleared = base.clearCells(colCells, fair, 10)
+        assertEquals(CellState.QUEEN, cleared.board[queen])
+        assertEquals(CellState.EMPTY, cleared.board[marked])
+        assertEquals(0, cleared.board.cells.count { it == CellState.MARKED_X })
+    }
+
+    @Test
+    fun brushFromCrownTogglesTouchedCellsAndLeavesCrowns() {
+        val queen = solutionCell(2)
+        val a = (0 until 64).first { it != queen }
+        val b = (0 until 64).first { it != queen && it != a }
+        val game = start().toggleQueen(queen, fair, 0).toggleCells(listOf(queen, a, b), fair, 10)
+        assertEquals(CellState.QUEEN, game.board[queen])
+        assertEquals(CellState.MARKED_X, game.board[a])
+        assertEquals(CellState.MARKED_X, game.board[b])
+        // Brushing again over the same cells removes the marks
+        val again = game.toggleCells(listOf(queen, a, b), fair, 20)
+        assertEquals(CellState.EMPTY, again.board[a])
+        assertEquals(CellState.EMPTY, again.board[b])
+        // One move per brush
+        assertEquals(game.history.size + 1, again.history.size)
+        assertEquals(CellState.MARKED_X, again.undo(fair, 30).board[a])
     }
 }

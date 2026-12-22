@@ -181,28 +181,39 @@ fun BoardView(
                         GestureResult.TAP -> onTap(startCell)
                         GestureResult.CANCEL -> Unit
                         GestureResult.DRAG -> {
-                            // Phase 2: lock the axis on first movement, collect swept cells for preview.
+                            // Starting on a crown: free brush that toggles every touched cell.
+                            // Otherwise: lock the axis and sweep a whole row or column.
+                            val brush = board[startCell] == CellState.QUEEN
                             var horizontal: Boolean? = null
+                            val touched = linkedSetOf(startCell)
                             var swept = emptyList<Int>()
                             while (true) {
                                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                                 if (change.changedToUp()) { change.consume(); break }
-                                val dx = abs(change.position.x - down.position.x)
-                                val dy = abs(change.position.y - down.position.y)
-                                if (horizontal == null && (dx > slop || dy > slop)) horizontal = dx >= dy
-                                val h = horizontal ?: continue
                                 change.consume()
-                                swept = if (h) {
-                                    val c = clamp(change.position.x)
-                                    (minOf(startCol, c)..maxOf(startCol, c)).map { startRow * n + it }
+                                swept = if (brush) {
+                                    touched += clamp(change.position.y) * n + clamp(change.position.x)
+                                    touched.toList()
                                 } else {
-                                    val r = clamp(change.position.y)
-                                    (minOf(startRow, r)..maxOf(startRow, r)).map { it * n + startCol }
+                                    val dx = abs(change.position.x - down.position.x)
+                                    val dy = abs(change.position.y - down.position.y)
+                                    if (horizontal == null && (dx > slop || dy > slop)) horizontal = dx >= dy
+                                    when (horizontal) {
+                                        true -> {
+                                            val c = clamp(change.position.x)
+                                            (minOf(startCol, c)..maxOf(startCol, c)).map { startRow * n + it }
+                                        }
+                                        false -> {
+                                            val r = clamp(change.position.y)
+                                            (minOf(startRow, r)..maxOf(startRow, r)).map { it * n + startCol }
+                                        }
+                                        null -> continue
+                                    }
                                 }
                                 preview = swept
                             }
                             preview = emptyList()
-                            if (swept.size > 1) onSwipe(swept)
+                            if (brush || swept.size > 1) onSwipe(swept)
                         }
                     }
                 }
@@ -282,9 +293,11 @@ fun BoardView(
         }
 
         for (i in preview) {
-            if (board[i] == CellState.EMPTY) {
-                val center = Offset((i % n + 0.5f) * cell, (i / n + 0.5f) * cell)
-                drawCross(center, cell * 0.2f, max(cell * 0.08f, minStroke), palette.mark.copy(alpha = 0.5f))
+            val center = Offset((i % n + 0.5f) * cell, (i / n + 0.5f) * cell)
+            when (board[i]) {
+                CellState.EMPTY -> drawCross(center, cell * 0.2f, max(cell * 0.08f, minStroke), palette.mark.copy(alpha = 0.5f))
+                CellState.MARKED_X -> drawCircle(palette.mark.copy(alpha = 0.45f), cell * 0.28f, center, style = Stroke(max(cell * 0.05f, minStroke)))
+                CellState.QUEEN -> Unit
             }
         }
 

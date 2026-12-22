@@ -75,6 +75,31 @@ data class GameState(
         return track(newBoard, hearts, history + move, rules.strict, now)
     }
 
+    /** Swipe back over a marked line: removes the X marks in [indices] as a single move. */
+    fun clearCells(indices: Collection<Int>, rules: Rules = Rules(), now: Long = 0L): GameState {
+        if (status != GameStatus.PLAYING) return this
+        val targets = indices.distinct().filter { board[it] == CellState.MARKED_X }
+        if (targets.isEmpty()) return this
+        val newBoard = targets.fold(board) { b, i -> b.with(i, CellState.EMPTY) }
+        val move = Move(targets.map { Change(it, CellState.MARKED_X) })
+        return track(newBoard, hearts, history + move, rules.strict, now)
+    }
+
+    /**
+     * Free swipe starting on a crown: toggles every touched cell (EMPTY ↔ X) as a single move,
+     * so the player can mark or clear the cells around a crown. Crowns are left untouched.
+     */
+    fun toggleCells(indices: Collection<Int>, rules: Rules = Rules(), now: Long = 0L): GameState {
+        if (status != GameStatus.PLAYING) return this
+        val targets = indices.distinct().filter { board[it] != CellState.QUEEN }
+        if (targets.isEmpty()) return this
+        val changes = targets.map { Change(it, board[it]) }
+        val newBoard = targets.fold(board) { b, i ->
+            b.with(i, if (board[i] == CellState.EMPTY) CellState.MARKED_X else CellState.EMPTY)
+        }
+        return track(newBoard, hearts, history + Move(changes), rules.strict, now)
+    }
+
     /** Atomically undoes the last move including all automatically placed X marks. Hearts are not refunded. */
     fun undo(rules: Rules = Rules(), now: Long = 0L): GameState {
         if (!canUndo) return this
