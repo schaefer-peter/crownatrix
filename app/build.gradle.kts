@@ -12,7 +12,9 @@ val appVersionName = providers.gradleProperty("versionName").orNull ?: "1.0"
 android {
     namespace = "de.schaefer.crownatrix"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {

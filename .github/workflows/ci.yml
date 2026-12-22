@@ -26,13 +26,12 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Ensure Android SDK platform 37
+      - name: Ensure Android SDK platform 37.1
         run: |
           SDKMANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
           [ -x "$SDKMANAGER" ] || SDKMANAGER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}" -name sdkmanager -path '*cmdline-tools*' | head -n1)
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-          # API 37 ships as "android-37.0"; fall back to the plain name just in case.
-          "$SDKMANAGER" "platforms;android-37.0" || "$SDKMANAGER" "platforms;android-37"
+          "$SDKMANAGER" "platforms;android-37.1"
 
       - name: Build and test
         run: ./gradlew test assembleDebug
