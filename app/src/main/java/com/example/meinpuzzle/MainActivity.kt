@@ -1,0 +1,94 @@
+package com.example.meinpuzzle
+
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.example.meinpuzzle.engine.GameEvent
+import com.example.meinpuzzle.ui.GameActions
+import com.example.meinpuzzle.ui.GameScreen
+import com.example.meinpuzzle.ui.theme.MeinPuzzleTheme
+
+class MainActivity : ComponentActivity() {
+    private val viewModel: PuzzleViewModel by viewModels()
+
+    private val actions = object : GameActions {
+        override fun onTap(index: Int) = viewModel.onCellTap(index)
+        override fun onLongPress(index: Int) = viewModel.onCellLongPress(index)
+        override fun onSwipe(indices: List<Int>) = viewModel.onCellsSwipe(indices)
+        override fun undo() = viewModel.undo()
+        override fun toggleMode() = viewModel.toggleQueenMode()
+        override fun newGame(size: Int) = viewModel.newGame(size)
+        override fun setTheme(mode: ThemeMode) = viewModel.updateSettings { copy(themeMode = mode) }
+        override fun setHaptics(enabled: Boolean) = viewModel.updateSettings { copy(haptics = enabled) }
+        override fun setAutoX(enabled: Boolean) = viewModel.updateSettings { copy(autoX = enabled) }
+        override fun setStrictMode(enabled: Boolean) = viewModel.updateSettings { copy(strictMode = enabled) }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            val state by viewModel.state.collectAsState()
+            val dark = when (state.settings.themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            // Systemleisten passend zum gewählten Theme (nicht nur zum System-Theme).
+            DisposableEffect(dark) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (dark) SystemBarStyle.dark(Color.TRANSPARENT)
+                    else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+                    navigationBarStyle = if (dark) SystemBarStyle.dark(Color.TRANSPARENT)
+                    else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+                )
+                onDispose {}
+            }
+
+            val haptic = LocalHapticFeedback.current
+            LaunchedEffect(Unit) {
+                viewModel.events.collect { event ->
+                    if (!viewModel.state.value.settings.haptics) return@collect
+                    haptic.performHapticFeedback(
+                        when (event) {
+                            GameEvent.MARK -> HapticFeedbackType.TextHandleMove
+                            GameEvent.QUEEN -> HapticFeedbackType.ToggleOn
+                            GameEvent.CONFLICT, GameEvent.MISTAKE, GameEvent.LOST -> HapticFeedbackType.Reject
+                            GameEvent.WON -> HapticFeedbackType.Confirm
+                        }
+                    )
+                }
+            }
+
+            MeinPuzzleTheme(darkTheme = dark) {
+                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    GameScreen(state, actions, Modifier.padding(innerPadding))
+                }
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.setPaused(false)
+    }
+
+    override fun onStop() {
+        viewModel.setPaused(true)
+        super.onStop()
+    }
+}

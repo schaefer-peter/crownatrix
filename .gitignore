@@ -1,0 +1,33 @@
+# Gradle / Build
+.gradle/
+.kotlin/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Lokale Konfiguration (enthält u. a. den SDK-Pfad)
+local.properties
+
+# IDE
+.idea/
+*.iml
+
+# Build-Artefakte
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Signierung / Geheimnisse
+*.keystore
+*.jks
+keystore.properties
+google-services.json
+
+# Native Build
+.externalNativeBuild/
+.cxx/
+captures/
+
+# OS
+.DS_Store
+Thumbs.db
