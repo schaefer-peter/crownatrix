@@ -117,6 +117,8 @@ Built APKs are named after the app (`Crownatrix-<variant>.apk`), so a debug buil
 
 Pushing to `main` runs the **Build and release** workflow (`.github/workflows/release.yml`). It runs the unit tests, builds the debug APK, and publishes it as a GitHub Release. The version is derived from the workflow run number (`1.0.<run>`, with `versionCode = <run>`), so it increments automatically; the APK is also attached to the run as a workflow artifact. The build reads the version from Gradle properties (`-PversionCode` / `-PversionName`) and falls back to `1` / `1.0` when they are absent.
 
+Pull requests run the **CI** workflow (`.github/workflows/ci.yml`), which builds and tests the app. The `main` branch is protected, so changes go through a pull request that has to pass this check; direct pushes to `main` are blocked.
+
 ## Tests
 
 The engine is covered by unit tests under `app/src/test/.../engine/`:
@@ -126,3 +128,7 @@ The engine is covered by unit tests under `app/src/test/.../engine/`:
 - `SolverTest` – solution counting and uniqueness checks
 - `HintAnalyzerTest` – single-candidate, single- and pair-elimination, inconsistency warning, and fallback hints, plus a property test that hints never contradict the solution
 - `GameSerializerTest` – serialization/deserialization and rejection of invalid data
+
+## License
+
+Released under the [MIT License](LICENSE).
