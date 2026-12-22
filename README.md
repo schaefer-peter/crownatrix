@@ -118,11 +118,11 @@ Prerequisites: Android Studio with the Android SDK (API 37) and a JDK capable of
 
 Alternatively, open the project in Android Studio and start it via the run configuration on a device or emulator.
 
-Built APKs are named after the app (`Crownatrix-<variant>.apk`), so a debug build lands at `app/build/outputs/apk/debug/Crownatrix-debug.apk`.
+Built APKs are named after the app: a release build lands at `app/build/outputs/apk/release/Crownatrix-release.apk`, and releases are published as `Crownatrix-<version>.apk`.
 
 ### Releases
 
-Pushing to `main` runs the **Build and release** workflow (`.github/workflows/release.yml`). It runs the unit tests, builds the debug APK, and publishes it as a GitHub Release. The version is derived from the workflow run number (`1.0.<run>`, with `versionCode = <run>`), so it increments automatically; the APK is also attached to the run as a workflow artifact. The build reads the version from Gradle properties (`-PversionCode` / `-PversionName`) and falls back to `1` / `1.0` when they are absent. Release notes are generated automatically from the merged pull requests since the previous release and grouped by label using `.github/release.yml`.
+Pushing to `main` runs the **Build and release** workflow (`.github/workflows/release.yml`). It runs the unit tests, builds the release APK, and publishes it as a GitHub Release. The version is derived from the workflow run number (`1.0.<run>`, with `versionCode = <run>`), so it increments automatically; the APK is also attached to the run as a workflow artifact. The build reads the version from Gradle properties (`-PversionCode` / `-PversionName`) and falls back to `1` / `1.0` when they are absent. Release notes are generated automatically from the merged pull requests since the previous release and grouped by label using `.github/release.yml`.
 
 Pull requests run the **CI** workflow (`.github/workflows/ci.yml`), which builds and tests the app. The `main` branch is protected, so changes go through a pull request that has to pass this check; direct pushes to `main` are blocked.
 
