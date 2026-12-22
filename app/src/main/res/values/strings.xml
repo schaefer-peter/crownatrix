@@ -56,4 +56,14 @@
     <string name="cell_label">R%1$d/C%2$d</string>
     <string name="solved_without_hints">Solved without hints</string>
     <string name="hints_used">Hints used: %1$d</string>
+    <string name="stats">Statistics</string>
+    <string name="streak_title">Daily streak</string>
+    <string name="streak_value">%1$d days in a row (best: %2$d)</string>
+    <string name="stats_best">Best %1$s</string>
+    <string name="stats_none">–</string>
+    <string name="stats_solved">%1$d solved</string>
+    <string name="stats_total">Total: %1$d solved, %2$d lost</string>
+    <string name="daily_game">Daily puzzle</string>
+    <string name="daily_solved_today">Solved today ✓</string>
+    <string name="daily_not_solved">Not solved yet today</string>
 </resources>

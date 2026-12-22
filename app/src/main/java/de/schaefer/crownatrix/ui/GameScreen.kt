@@ -46,7 +46,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
@@ -59,8 +61,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import de.schaefer.crownatrix.BuildConfig
+import de.schaefer.crownatrix.DayKey
 import de.schaefer.crownatrix.HintStage
 import de.schaefer.crownatrix.R
+import de.schaefer.crownatrix.Stats
 import de.schaefer.crownatrix.ThemeMode
 import de.schaefer.crownatrix.UiState
 import de.schaefer.crownatrix.engine.GameState
@@ -85,6 +89,7 @@ interface GameActions {
     fun hint()
     fun toggleMode()
     fun newGame(size: Int)
+    fun newDaily()
     fun setTheme(mode: ThemeMode)
     fun setHaptics(enabled: Boolean)
     fun setAutoX(enabled: Boolean)
@@ -94,6 +99,7 @@ interface GameActions {
 @Composable
 fun GameScreen(state: UiState, actions: GameActions, modifier: Modifier = Modifier) {
     var showNewGame by rememberSaveable { mutableStateOf(false) }
+    var showStats by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
 
     BoxWithConstraints(modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 4.dp)) {
@@ -110,7 +116,7 @@ fun GameScreen(state: UiState, actions: GameActions, modifier: Modifier = Modifi
                     Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
                 ) {
-                    TopBar(state.size) { showSettings = true }
+                    TopBar(state, onStats = { showStats = true }, onSettings = { showSettings = true })
                     Hud(state, actions)
                     HintBanner(state)
                     ResultCard(state)
@@ -119,7 +125,7 @@ fun GameScreen(state: UiState, actions: GameActions, modifier: Modifier = Modifi
             }
         } else {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TopBar(state.size) { showSettings = true }
+                TopBar(state, onStats = { showStats = true }, onSettings = { showSettings = true })
                 Hud(state, actions)
                 HintBanner(state)
                 ColorBar(state)
@@ -133,26 +139,60 @@ fun GameScreen(state: UiState, actions: GameActions, modifier: Modifier = Modifi
     if (showNewGame) {
         NewGameDialog(
             selected = state.size,
+            dailySolvedToday = DayKey.today() in state.stats.solvedDays,
             onSelect = { showNewGame = false; actions.newGame(it) },
+            onDaily = { showNewGame = false; actions.newDaily() },
             onDismiss = { showNewGame = false },
         )
     }
+    if (showStats) StatsDialog(state.stats) { showStats = false }
     if (showSettings) SettingsDialog(state, actions) { showSettings = false }
 }
 
 @Composable
-private fun TopBar(size: Int, onSettings: () -> Unit) {
+private fun TopBar(state: UiState, onStats: () -> Unit, onSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         AppLogo(Modifier.size(40.dp))
         Spacer(Modifier.width(12.dp))
-        Text(
-            boardLabel(size),
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        IconButton(onClick = onSettings) {
-            GearIcon(stringResource(R.string.settings))
+        Column(Modifier.weight(1f)) {
+            Text(
+                boardLabel(state.size),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (state.daily) {
+                Text(
+                    stringResource(R.string.daily_game),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+        if (state.stats.currentStreak > 0) {
+            Text("🔥 ${state.stats.currentStreak}", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.width(4.dp))
+        }
+        IconButton(onClick = onStats) { StatsIcon(stringResource(R.string.stats)) }
+        IconButton(onClick = onSettings) { GearIcon(stringResource(R.string.settings)) }
+    }
+}
+
+@Composable
+private fun StatsIcon(description: String) {
+    val color = MaterialTheme.colorScheme.onSurface
+    Canvas(Modifier.size(24.dp).semantics { contentDescription = description }) {
+        val barWidth = size.width * 0.18f
+        val gap = size.width * 0.12f
+        val left = size.width * 0.16f
+        val baseline = size.height * 0.82f
+        listOf(0.45f, 0.72f, 1f).forEachIndexed { i, fraction ->
+            val barHeight = size.height * 0.6f * fraction
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(left + i * (barWidth + gap), baseline - barHeight),
+                size = Size(barWidth, barHeight),
+                cornerRadius = CornerRadius(barWidth / 2f),
+            )
         }
     }
 }
@@ -358,12 +398,34 @@ private fun BottomBar(state: UiState, actions: GameActions, onNewGame: () -> Uni
 }
 
 @Composable
-private fun NewGameDialog(selected: Int, onSelect: (Int) -> Unit, onDismiss: () -> Unit) {
+private fun NewGameDialog(
+    selected: Int,
+    dailySolvedToday: Boolean,
+    onSelect: (Int) -> Unit,
+    onDaily: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.choose_size)) },
         text = {
             Column {
+                Row(
+                    Modifier.fillMaxWidth().clickable { onDaily() }.padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("🔥", fontSize = 18.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.daily_game), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (dailySolvedToday) stringResource(R.string.daily_solved_today) else stringResource(R.string.daily_not_solved),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 for (size in Puzzle.SIZE_RANGE) {
                     Row(
                         Modifier.fillMaxWidth().clickable { onSelect(size) }.padding(vertical = 2.dp),
@@ -376,6 +438,66 @@ private fun NewGameDialog(selected: Int, onSelect: (Int) -> Unit, onDismiss: () 
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun StatsDialog(stats: Stats, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.stats)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.streak_title), style = MaterialTheme.typography.labelLarge)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("🔥", fontSize = 22.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.streak_value, stats.currentStreak, stats.bestStreak),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    for (day in DayKey.recent(14)) {
+                        val done = day in stats.solvedDays
+                        Box(
+                            Modifier
+                                .size(14.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(
+                                    if (done) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant,
+                                ),
+                        )
+                    }
+                }
+                HorizontalDivider()
+                for (size in Puzzle.SIZE_RANGE) {
+                    val s = stats.size(size)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(boardLabel(size), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            s.bestSeconds?.let { stringResource(R.string.stats_best, formatTime(it)) } ?: stringResource(R.string.stats_none),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            stringResource(R.string.stats_solved, s.solved),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                HorizontalDivider()
+                Text(
+                    stringResource(R.string.stats_total, stats.totalSolved, stats.totalLost),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
 }
 

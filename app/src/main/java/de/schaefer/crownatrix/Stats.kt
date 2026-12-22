@@ -1,0 +1,97 @@
+package de.schaefer.crownatrix
+
+import android.content.Context
+import de.schaefer.crownatrix.engine.Puzzle
+
+/** Per-board-size statistics. */
+data class SizeStats(
+    val solved: Int = 0,
+    val lost: Int = 0,
+    val noHintSolved: Int = 0,
+    val bestSeconds: Int? = null,
+)
+
+/** Local player statistics: totals, per-size results and the daily streak. */
+data class Stats(
+    val totalSolved: Int = 0,
+    val totalLost: Int = 0,
+    val currentStreak: Int = 0,
+    val bestStreak: Int = 0,
+    val lastDailyDay: Int = 0,
+    val solvedDays: Set<Int> = emptySet(),
+    val bySize: Map<Int, SizeStats> = emptyMap(),
+) {
+    fun size(size: Int): SizeStats = bySize[size] ?: SizeStats()
+
+    /** Records a win. [today]/[yesterday] are day keys used to advance the daily streak. */
+    fun recordWin(size: Int, seconds: Int, noHints: Boolean, daily: Boolean, today: Int, yesterday: Int): Stats {
+        val s = size(size)
+        val updated = s.copy(
+            solved = s.solved + 1,
+            noHintSolved = s.noHintSolved + if (noHints) 1 else 0,
+            bestSeconds = minOf(s.bestSeconds ?: seconds, seconds),
+        )
+        val streak = when {
+            !daily || lastDailyDay == today -> currentStreak
+            lastDailyDay == yesterday -> currentStreak + 1
+            else -> 1
+        }
+        return copy(
+            totalSolved = totalSolved + 1,
+            bySize = bySize + (size to updated),
+            currentStreak = streak,
+            bestStreak = maxOf(bestStreak, streak),
+            lastDailyDay = if (daily) today else lastDailyDay,
+            solvedDays = if (daily) solvedDays + today else solvedDays,
+        )
+    }
+
+    fun recordLoss(size: Int): Stats {
+        val s = size(size)
+        return copy(totalLost = totalLost + 1, bySize = bySize + (size to s.copy(lost = s.lost + 1)))
+    }
+}
+
+/** Stores [Stats] locally in SharedPreferences (no network, no cloud). */
+class StatsStore(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("stats", Context.MODE_PRIVATE)
+
+    fun load(): Stats {
+        val bySize = Puzzle.SIZE_RANGE.associateWith { size ->
+            SizeStats(
+                solved = prefs.getInt("solved_$size", 0),
+                lost = prefs.getInt("lost_$size", 0),
+                noHintSolved = prefs.getInt("nohint_$size", 0),
+                bestSeconds = prefs.getInt("best_$size", 0).takeIf { it > 0 },
+            )
+        }.filterValues { it != SizeStats() }
+        return Stats(
+            totalSolved = prefs.getInt("total_solved", 0),
+            totalLost = prefs.getInt("total_lost", 0),
+            currentStreak = prefs.getInt("streak_current", 0),
+            bestStreak = prefs.getInt("streak_best", 0),
+            lastDailyDay = prefs.getInt("last_daily", 0),
+            solvedDays = prefs.getString("days", "").orEmpty().split(",")
+                .mapNotNull { it.trim().toIntOrNull() }.toSet(),
+            bySize = bySize,
+        )
+    }
+
+    fun save(stats: Stats) {
+        prefs.edit().apply {
+            putInt("total_solved", stats.totalSolved)
+            putInt("total_lost", stats.totalLost)
+            putInt("streak_current", stats.currentStreak)
+            putInt("streak_best", stats.bestStreak)
+            putInt("last_daily", stats.lastDailyDay)
+            putString("days", stats.solvedDays.sorted().joinToString(","))
+            for (size in Puzzle.SIZE_RANGE) {
+                val s = stats.bySize[size] ?: SizeStats()
+                putInt("solved_$size", s.solved)
+                putInt("lost_$size", s.lost)
+                putInt("nohint_$size", s.noHintSolved)
+                putInt("best_$size", s.bestSeconds ?: 0)
+            }
+        }.apply()
+    }
+}

@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
         override fun hint() = viewModel.requestHint()
         override fun toggleMode() = viewModel.toggleQueenMode()
         override fun newGame(size: Int) = viewModel.newGame(size)
+        override fun newDaily() = viewModel.newDaily()
         override fun setTheme(mode: ThemeMode) = viewModel.updateSettings { copy(themeMode = mode) }
         override fun setHaptics(enabled: Boolean) = viewModel.updateSettings { copy(haptics = enabled) }
         override fun setAutoX(enabled: Boolean) = viewModel.updateSettings { copy(autoX = enabled) }
