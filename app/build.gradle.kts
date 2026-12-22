@@ -9,6 +9,14 @@ plugins {
 val appVersionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull() ?: 1
 val appVersionName = providers.gradleProperty("versionName").orNull ?: "1.0"
 
+// Optional fixed signing key (set from CI secrets) so releases install over each other.
+val releaseStoreFile = providers.gradleProperty("releaseStoreFile").orNull
+val releaseStorePassword = providers.gradleProperty("releaseStorePassword").orNull
+val releaseKeyAlias = providers.gradleProperty("releaseKeyAlias").orNull
+val releaseKeyPassword = providers.gradleProperty("releaseKeyPassword").orNull
+val hasReleaseSigning = releaseStoreFile != null && releaseStorePassword != null &&
+    releaseKeyAlias != null && releaseKeyPassword != null
+
 android {
     namespace = "de.schaefer.crownatrix"
     compileSdk {
@@ -27,8 +35,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            // Sign with the fixed key when available so updates install over the previous build.
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
+        }
         release {
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

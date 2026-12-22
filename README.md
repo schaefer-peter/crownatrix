@@ -124,6 +124,8 @@ Pushing to `main` runs the **Build and release** workflow (`.github/workflows/re
 
 Pull requests run the **CI** workflow (`.github/workflows/ci.yml`), which builds and tests the app. The `main` branch is protected, so changes go through a pull request that has to pass this check; direct pushes to `main` are blocked.
 
+Releases are signed with a **fixed signing key** (stored in the repository secrets), so a new build installs over the previous one and keeps the app data (streak, settings, statistics).
+
 ## Tests
 
 The engine is covered by unit tests under `app/src/test/.../engine/`:
