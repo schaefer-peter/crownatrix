@@ -63,6 +63,6 @@ jobs:
           else
             gh release create "$TAG" "$ASSET" \
               --title "Crownatrix $VERSION_NAME" \
-              --notes "Automated build of \`${{ github.sha }}\`." \
+              --generate-notes \
               --target "${{ github.sha }}"
           fi
