@@ -119,4 +119,28 @@ class StatsTest {
             .recordWin(8, 60, noHints = true, perfect = true, daily = false, today = today, yesterday = yesterday)
         assertEquals(Stats.MAX_TOKENS, s.tokens)
     }
+
+    @Test
+    fun xpAndLevelFollowTheStars() {
+        val s = win(8, noHints = true, perfect = true) // 3 stars
+        assertEquals(3 * Stats.XP_PER_STAR, s.xp)
+        assertEquals(1, s.level)
+
+        val leveled = Stats(xp = Stats.XP_PER_LEVEL)
+        assertEquals(2, leveled.level)
+        assertEquals(0f, leveled.levelProgress)
+    }
+
+    @Test
+    fun boardStylesUnlockWithLevel() {
+        assertEquals(1, BoardStyle.CLASSIC.unlockLevel)
+        assertEquals(1, BoardStyle.MONO.unlockLevel)
+        assertTrue(Stats().isUnlocked(BoardStyle.CLASSIC))
+        assertTrue(Stats().isUnlocked(BoardStyle.MONO))
+        assertTrue(!Stats().isUnlocked(BoardStyle.PASTEL))
+
+        val leveled = Stats(xp = (BoardStyle.VIVID.unlockLevel - 1) * Stats.XP_PER_LEVEL)
+        assertTrue(leveled.isUnlocked(BoardStyle.PASTEL))
+        assertTrue(leveled.isUnlocked(BoardStyle.VIVID))
+    }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,6 +40,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -71,6 +73,7 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import de.schaefer.crownatrix.Achievement
 import de.schaefer.crownatrix.Achievements
+import de.schaefer.crownatrix.BoardStyle
 import de.schaefer.crownatrix.BuildConfig
 import de.schaefer.crownatrix.DayKey
 import de.schaefer.crownatrix.HintStage
@@ -103,6 +106,7 @@ interface GameActions {
     fun newGame(size: Int)
     fun newDaily()
     fun setTheme(mode: ThemeMode)
+    fun setBoardStyle(style: BoardStyle)
     fun setHaptics(enabled: Boolean)
     fun setAutoX(enabled: Boolean)
     fun setStrictMode(enabled: Boolean)
@@ -397,6 +401,11 @@ private fun ResultCard(state: UiState) {
                     val stars = earnedStars(state.hintsUsed == 0, game.hearts == GameState.MAX_HEARTS)
                     Text(starString(stars), fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
                     Text(
+                        stringResource(R.string.xp_gained, stars * Stats.XP_PER_STAR),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
                         text = if (state.hintsUsed == 0) stringResource(R.string.solved_without_hints)
                         else stringResource(R.string.hints_used, state.hintsUsed),
                         style = MaterialTheme.typography.bodySmall,
@@ -516,6 +525,17 @@ private fun StatsDialog(stats: Stats, onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.stats)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.level, stats.level), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(12.dp))
+                    LinearProgressIndicator(progress = { stats.levelProgress }, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        "${stats.xp % Stats.XP_PER_LEVEL}/${Stats.XP_PER_LEVEL}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Text(stringResource(R.string.streak_title), style = MaterialTheme.typography.labelLarge)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("🔥", fontSize = 22.sp)
@@ -649,6 +669,23 @@ private fun SettingsDialog(state: UiState, actions: GameActions, onDismiss: () -
                         )
                     }
                 }
+                Text(stringResource(R.string.board_style), style = MaterialTheme.typography.labelLarge)
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for (style in BoardStyle.entries) {
+                        val unlocked = state.stats.isUnlocked(style)
+                        FilterChip(
+                            selected = settings.boardStyle == style,
+                            onClick = { if (unlocked) actions.setBoardStyle(style) },
+                            enabled = unlocked,
+                            label = {
+                                Text((if (unlocked) "" else "🔒 ") + styleLabel(style), maxLines = 1)
+                            },
+                        )
+                    }
+                }
                 SwitchRow(stringResource(R.string.haptics), null, settings.haptics, actions::setHaptics)
                 SwitchRow(stringResource(R.string.auto_x), stringResource(R.string.auto_x_description), settings.autoX, actions::setAutoX)
                 SwitchRow(stringResource(R.string.strict_mode), stringResource(R.string.strict_mode_description), settings.strictMode, actions::setStrictMode)
@@ -700,6 +737,14 @@ private fun boardLabel(size: Int): String {
     }
     return if (difficulty != null) stringResource(R.string.board_label_difficulty, size, stringResource(difficulty))
     else stringResource(R.string.board_label, size)
+}
+
+@Composable
+private fun styleLabel(style: BoardStyle): String = when (style) {
+    BoardStyle.CLASSIC -> stringResource(R.string.style_classic)
+    BoardStyle.MONO -> stringResource(R.string.style_mono)
+    BoardStyle.PASTEL -> stringResource(R.string.style_pastel)
+    BoardStyle.VIVID -> stringResource(R.string.style_vivid)
 }
 
 private fun formatTime(seconds: Int) = "%02d:%02d".format(seconds / 60, seconds % 60)

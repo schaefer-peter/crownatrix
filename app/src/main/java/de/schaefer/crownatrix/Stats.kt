@@ -22,6 +22,8 @@ data class Stats(
     val totalLost: Int = 0,
     val totalStars: Int = 0,
     val perfectSolved: Int = 0,
+    /** Experience earned; the player level is derived from it. */
+    val xp: Int = 0,
     /** Hint tokens: earned by winning, spent on hints. */
     val tokens: Int = 0,
     val currentStreak: Int = 0,
@@ -31,6 +33,15 @@ data class Stats(
     val bySize: Map<Int, SizeStats> = emptyMap(),
 ) {
     fun size(size: Int): SizeStats = bySize[size] ?: SizeStats()
+
+    /** Player level, derived from experience. */
+    val level: Int get() = 1 + xp / XP_PER_LEVEL
+
+    /** Progress towards the next level, 0f..1f. */
+    val levelProgress: Float get() = (xp % XP_PER_LEVEL) / XP_PER_LEVEL.toFloat()
+
+    /** Whether a cosmetic board style has been unlocked at the current level. */
+    fun isUnlocked(style: BoardStyle): Boolean = level >= style.unlockLevel
 
     /** Records a win. [today]/[yesterday] are day keys used to advance the daily streak. */
     fun recordWin(
@@ -53,9 +64,11 @@ data class Stats(
             lastDailyDay == yesterday -> currentStreak + 1
             else -> 1
         }
+        val stars = earnedStars(noHints, perfect)
         return copy(
             totalSolved = totalSolved + 1,
-            totalStars = totalStars + earnedStars(noHints, perfect),
+            totalStars = totalStars + stars,
+            xp = xp + stars * XP_PER_STAR,
             perfectSolved = perfectSolved + if (perfect) 1 else 0,
             tokens = (tokens + 1 + if (noHints) 1 else 0).coerceAtMost(MAX_TOKENS),
             bySize = bySize + (size to updated),
@@ -77,6 +90,8 @@ data class Stats(
     companion object {
         const val MAX_TOKENS = 9
         const val START_TOKENS = 3
+        const val XP_PER_LEVEL = 100
+        const val XP_PER_STAR = 10
     }
 }
 
@@ -98,6 +113,7 @@ class StatsStore(context: Context) {
             totalLost = prefs.getInt("total_lost", 0),
             totalStars = prefs.getInt("total_stars", 0),
             perfectSolved = prefs.getInt("perfect_solved", 0),
+            xp = prefs.getInt("xp", 0),
             tokens = prefs.getInt("tokens", Stats.START_TOKENS),
             currentStreak = prefs.getInt("streak_current", 0),
             bestStreak = prefs.getInt("streak_best", 0),
@@ -114,6 +130,7 @@ class StatsStore(context: Context) {
             putInt("total_lost", stats.totalLost)
             putInt("total_stars", stats.totalStars)
             putInt("perfect_solved", stats.perfectSolved)
+            putInt("xp", stats.xp)
             putInt("tokens", stats.tokens)
             putInt("streak_current", stats.currentStreak)
             putInt("streak_best", stats.bestStreak)

@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
         override fun newGame(size: Int) = viewModel.newGame(size)
         override fun newDaily() = viewModel.newDaily()
         override fun setTheme(mode: ThemeMode) = viewModel.updateSettings { copy(themeMode = mode) }
+        override fun setBoardStyle(style: BoardStyle) = viewModel.updateSettings { copy(boardStyle = style) }
         override fun setHaptics(enabled: Boolean) = viewModel.updateSettings { copy(haptics = enabled) }
         override fun setAutoX(enabled: Boolean) = viewModel.updateSettings { copy(autoX = enabled) }
         override fun setStrictMode(enabled: Boolean) = viewModel.updateSettings { copy(strictMode = enabled) }
@@ -78,7 +79,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            CrownatrixTheme(darkTheme = dark) {
+            CrownatrixTheme(darkTheme = dark, boardStyle = state.settings.boardStyle) {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     GameScreen(state, actions, Modifier.padding(innerPadding))
                 }

@@ -5,12 +5,21 @@ import de.schaefer.crownatrix.engine.Puzzle
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** Board color style; [unlockLevel] is the player level required to use it. */
+enum class BoardStyle(val unlockLevel: Int) {
+    CLASSIC(1),
+    MONO(1),
+    PASTEL(3),
+    VIVID(6),
+}
+
 data class Settings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val haptics: Boolean = true,
     val autoX: Boolean = false,
     val strictMode: Boolean = false,
     val boardSize: Int = Puzzle.DEFAULT_SIZE,
+    val boardStyle: BoardStyle = BoardStyle.CLASSIC,
 )
 
 /** Local storage via SharedPreferences (no network, no cloud). */
@@ -23,6 +32,7 @@ class SettingsStore(context: Context) {
         autoX = prefs.getBoolean(KEY_AUTO_X, false),
         strictMode = prefs.getBoolean(KEY_STRICT, false),
         boardSize = prefs.getInt(KEY_SIZE, Puzzle.DEFAULT_SIZE).coerceIn(Puzzle.SIZE_RANGE),
+        boardStyle = BoardStyle.entries.firstOrNull { it.name == prefs.getString(KEY_STYLE, null) } ?: BoardStyle.CLASSIC,
     )
 
     fun save(settings: Settings) {
@@ -32,6 +42,7 @@ class SettingsStore(context: Context) {
             .putBoolean(KEY_AUTO_X, settings.autoX)
             .putBoolean(KEY_STRICT, settings.strictMode)
             .putInt(KEY_SIZE, settings.boardSize)
+            .putString(KEY_STYLE, settings.boardStyle.name)
             .apply()
     }
 
@@ -41,6 +52,7 @@ class SettingsStore(context: Context) {
         const val KEY_AUTO_X = "auto_x"
         const val KEY_STRICT = "strict_mode"
         const val KEY_SIZE = "size"
+        const val KEY_STYLE = "board_style"
     }
 }
 
