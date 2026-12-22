@@ -41,7 +41,8 @@ The app is a native **Kotlin / Jetpack Compose** application with no network acc
 | Tap | Empty cell ↔ X (an existing crown is removed) |
 | Second quick tap on the same cell | Replaces the first tap and places a crown instead |
 | Long press | Place or remove a crown |
-| Swipe along a row/column | Marks all swept empty cells with X as a single move |
+| Swipe along a row/column | Marks all swept empty cells with X as a single move; swipe the same line again to clear it |
+| Swipe starting on a crown | Toggles every cell the finger passes over, to mark or clear the area around a crown |
 | Mode button | Switches between X mode and crown mode (tapping then places crowns) |
 | "Undo" | Reverts the last move including automatic X marks |
 

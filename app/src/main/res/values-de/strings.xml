@@ -33,7 +33,7 @@
     <string name="strict_mode">Strenger Modus</string>
     <string name="strict_mode_description">Aus: nur Regelkonflikte kosten ein Herz. An: jede Krone abseits der Lösung kostet sofort ein Herz</string>
     <string name="how_to_play">So wird gespielt</string>
-    <string name="rules">Je eine Krone pro Zeile, Spalte und Farbregion – Kronen dürfen sich nicht berühren, auch nicht diagonal. Tippen setzt oder entfernt ein X. Doppeltippen, langer Druck oder der Modus „Krone“ setzt eine Krone. Wischen entlang einer Zeile oder Spalte setzt X auf alle überstrichenen leeren Felder. Entsteht ein Konflikt (rot markiert) und bleibt er länger als einen Moment bestehen, kostet das ein Herz. Rückgängig erstattet keine Herzen.</string>
+    <string name="rules">Je eine Krone pro Zeile, Spalte und Farbregion – Kronen dürfen sich nicht berühren, auch nicht diagonal. Tippen setzt oder entfernt ein X. Doppeltippen, langer Druck oder der Modus „Krone“ setzt eine Krone. Wischen entlang einer Zeile oder Spalte setzt X auf alle überstrichenen leeren Felder; nochmal wischen löscht sie wieder. Wischst du von einer Krone aus, werden die berührten Felder um die Krone markiert oder gelöscht. Entsteht ein Konflikt (rot markiert) und bleibt er länger als einen Moment bestehen, kostet das ein Herz. Rückgängig erstattet keine Herzen.</string>
     <string name="hint_button">💡 Tipp</string>
     <string name="hint_prompt_region">Schau dir diese Region genauer an …</string>
     <string name="hint_prompt_regions">Schau dir diese Regionen genauer an …</string>
