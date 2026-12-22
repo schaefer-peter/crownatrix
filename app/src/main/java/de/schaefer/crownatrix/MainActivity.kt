@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
         override fun setStrictMode(enabled: Boolean) = viewModel.updateSettings { copy(strictMode = enabled) }
         override fun setZenMode(enabled: Boolean) = viewModel.updateSettings { copy(zenMode = enabled) }
         override fun setSound(enabled: Boolean) = viewModel.updateSettings { copy(sound = enabled) }
+        override fun setSoundTheme(theme: SoundTheme) = viewModel.updateSettings { copy(soundTheme = theme) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,12 +86,8 @@ class MainActivity : ComponentActivity() {
                     }
                     if (settings.sound) {
                         soundPlayer.play(
-                            when (event) {
-                                GameEvent.MARK -> R.raw.sfx_mark
-                                GameEvent.QUEEN -> R.raw.sfx_place
-                                GameEvent.CONFLICT, GameEvent.MISTAKE, GameEvent.LOST -> R.raw.sfx_error
-                                GameEvent.WON -> R.raw.sfx_win
-                            }
+                            soundRes(settings.soundTheme, event),
+                            varyPitch = event == GameEvent.MARK || event == GameEvent.QUEEN,
                         )
                     }
                 }

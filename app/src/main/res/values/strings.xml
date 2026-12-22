@@ -104,4 +104,7 @@
     <string name="zen_mode">Zen mode</string>
     <string name="zen_mode_description">No timer and no hearts – just relax. Zen games are not counted.</string>
     <string name="sound">Sound effects</string>
+    <string name="sound_soft">Soft</string>
+    <string name="sound_bright">Bright</string>
+    <string name="sound_minimal">Minimal</string>
 </resources>
