@@ -34,4 +34,4 @@ jobs:
           "$SDKMANAGER" "platforms;android-37.1"
 
       - name: Build and test
-        run: ./gradlew test assembleDebug
+        run: ./gradlew test assembleRelease
