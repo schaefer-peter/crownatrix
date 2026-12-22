@@ -13,6 +13,9 @@ enum class BoardStyle(val unlockLevel: Int) {
     VIVID(6),
 }
 
+/** Sound set used for the effects. */
+enum class SoundTheme { SOFT, BRIGHT, MINIMAL }
+
 data class Settings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val haptics: Boolean = true,
@@ -22,6 +25,7 @@ data class Settings(
     val boardStyle: BoardStyle = BoardStyle.CLASSIC,
     val zenMode: Boolean = false,
     val sound: Boolean = true,
+    val soundTheme: SoundTheme = SoundTheme.SOFT,
 )
 
 /** Local storage via SharedPreferences (no network, no cloud). */
@@ -37,6 +41,7 @@ class SettingsStore(context: Context) {
         boardStyle = BoardStyle.entries.firstOrNull { it.name == prefs.getString(KEY_STYLE, null) } ?: BoardStyle.CLASSIC,
         zenMode = prefs.getBoolean(KEY_ZEN, false),
         sound = prefs.getBoolean(KEY_SOUND, true),
+        soundTheme = SoundTheme.entries.firstOrNull { it.name == prefs.getString(KEY_SOUND_THEME, null) } ?: SoundTheme.SOFT,
     )
 
     fun save(settings: Settings) {
@@ -49,6 +54,7 @@ class SettingsStore(context: Context) {
             .putString(KEY_STYLE, settings.boardStyle.name)
             .putBoolean(KEY_ZEN, settings.zenMode)
             .putBoolean(KEY_SOUND, settings.sound)
+            .putString(KEY_SOUND_THEME, settings.soundTheme.name)
             .apply()
     }
 
@@ -61,6 +67,7 @@ class SettingsStore(context: Context) {
         const val KEY_STYLE = "board_style"
         const val KEY_ZEN = "zen_mode"
         const val KEY_SOUND = "sound"
+        const val KEY_SOUND_THEME = "sound_theme"
     }
 }
 

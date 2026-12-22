@@ -79,6 +79,7 @@ import de.schaefer.crownatrix.BuildConfig
 import de.schaefer.crownatrix.DayKey
 import de.schaefer.crownatrix.HintStage
 import de.schaefer.crownatrix.R
+import de.schaefer.crownatrix.SoundTheme
 import de.schaefer.crownatrix.Stats
 import de.schaefer.crownatrix.ThemeMode
 import de.schaefer.crownatrix.UiState
@@ -116,6 +117,7 @@ interface GameActions {
     fun setStrictMode(enabled: Boolean)
     fun setZenMode(enabled: Boolean)
     fun setSound(enabled: Boolean)
+    fun setSoundTheme(theme: SoundTheme)
 }
 
 @Composable
@@ -762,6 +764,20 @@ private fun SettingsDialog(state: UiState, actions: GameActions, onDismiss: () -
                 }
                 SwitchRow(stringResource(R.string.haptics), null, settings.haptics, actions::setHaptics)
                 SwitchRow(stringResource(R.string.sound), null, settings.sound, actions::setSound)
+                if (settings.sound) {
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        for (theme in SoundTheme.entries) {
+                            FilterChip(
+                                selected = settings.soundTheme == theme,
+                                onClick = { actions.setSoundTheme(theme) },
+                                label = { Text(soundThemeLabel(theme), maxLines = 1) },
+                            )
+                        }
+                    }
+                }
                 SwitchRow(stringResource(R.string.auto_x), stringResource(R.string.auto_x_description), settings.autoX, actions::setAutoX)
                 SwitchRow(stringResource(R.string.strict_mode), stringResource(R.string.strict_mode_description), settings.strictMode, actions::setStrictMode)
                 SwitchRow(stringResource(R.string.zen_mode), stringResource(R.string.zen_mode_description), settings.zenMode, actions::setZenMode)
@@ -851,6 +867,13 @@ private fun styleLabel(style: BoardStyle): String = when (style) {
     BoardStyle.MONO -> stringResource(R.string.style_mono)
     BoardStyle.PASTEL -> stringResource(R.string.style_pastel)
     BoardStyle.VIVID -> stringResource(R.string.style_vivid)
+}
+
+@Composable
+private fun soundThemeLabel(theme: SoundTheme): String = when (theme) {
+    SoundTheme.SOFT -> stringResource(R.string.sound_soft)
+    SoundTheme.BRIGHT -> stringResource(R.string.sound_bright)
+    SoundTheme.MINIMAL -> stringResource(R.string.sound_minimal)
 }
 
 private fun formatTime(seconds: Int) = "%02d:%02d".format(seconds / 60, seconds % 60)
