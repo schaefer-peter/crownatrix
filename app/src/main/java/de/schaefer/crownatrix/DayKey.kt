@@ -23,6 +23,17 @@ object DayKey {
 
     fun label(day: Int): String = "%04d-%02d-%02d".format(day / 10000, day / 100 % 100, day % 100)
 
+    /** Weekday of [day], 0 = Monday … 6 = Sunday. */
+    fun weekday(day: Int): Int = (calendar(day).get(Calendar.DAY_OF_WEEK) + 5) % 7
+
+    /** The day key [days] before [day]. */
+    fun minusDays(day: Int, days: Int): Int =
+        key(calendar(day).apply { add(Calendar.DAY_OF_YEAR, -days) })
+
+    private fun calendar(day: Int) = Calendar.getInstance().apply {
+        set(day / 10000, day / 100 % 100 - 1, day % 100)
+    }
+
     /** ISO-week key (`yyyyWW`), used to seed the weekly challenge. */
     fun week(): Int {
         val cal = Calendar.getInstance().apply {

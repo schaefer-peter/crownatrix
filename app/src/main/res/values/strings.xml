@@ -103,4 +103,5 @@
     <string name="archive">Archive</string>
     <string name="zen_mode">Zen mode</string>
     <string name="zen_mode_description">No timer and no hearts – just relax. Zen games are not counted.</string>
+    <string name="sound">Sound effects</string>
 </resources>
