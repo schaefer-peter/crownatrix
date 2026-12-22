@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -114,6 +116,7 @@ fun BoardView(
     Canvas(
         modifier = modifier
             .size(side)
+            .shadow(10.dp, RoundedCornerShape(18.dp), clip = true)
             .pointerInput(n, enabled) {
                 if (!enabled) return@pointerInput
                 val cellPx = size.width / n.toFloat()
@@ -227,7 +230,7 @@ fun BoardView(
                 CellState.QUEEN -> drawCrown(
                     center, cell * 0.68f * scale,
                     (if (i in errorCells) palette.queenOnError else palette.queen).copy(alpha = alpha),
-                    palette.line.copy(alpha = alpha * 0.9f), minStroke * 0.75f,
+                    palette.queenOutline.copy(alpha = alpha * 0.9f), minStroke * 0.75f,
                 )
                 CellState.EMPTY -> Unit
             }

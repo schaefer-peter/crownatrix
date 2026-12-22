@@ -24,6 +24,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -31,6 +33,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -161,17 +164,15 @@ private fun TopBar(state: UiState, onStats: () -> Unit, onSettings: () -> Unit) 
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                boardLabel(state.size),
+                stringResource(R.string.app_name),
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold,
             )
-            if (state.daily) {
-                Text(
-                    stringResource(R.string.daily_game),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
+            Text(
+                if (state.daily) stringResource(R.string.daily_game) else boardLabel(state.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (state.daily) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         if (state.stats.currentStreak > 0) {
             Text("🔥 ${state.stats.currentStreak}", style = MaterialTheme.typography.titleMedium)
@@ -264,11 +265,20 @@ private fun Hud(state: UiState, actions: GameActions) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Hearts(hearts)
         Spacer(Modifier.weight(1f))
-        FilledTonalButton(
-            onClick = actions::hint,
-            enabled = playing && state.stats.tokens > 0,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-        ) { Text(stringResource(R.string.hint_button, state.stats.tokens), maxLines = 1) }
+        BadgedBox(
+            badge = {
+                Badge(
+                    containerColor = MaterialTheme.colorScheme.tertiary,
+                    contentColor = MaterialTheme.colorScheme.onTertiary,
+                ) { Text(state.stats.tokens.toString()) }
+            },
+        ) {
+            FilledTonalButton(
+                onClick = actions::hint,
+                enabled = playing && state.stats.tokens > 0,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+            ) { Text(stringResource(R.string.hint_button), maxLines = 1) }
+        }
         Spacer(Modifier.width(10.dp))
         Text(formatTime(state.seconds), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     }
@@ -333,12 +343,17 @@ private fun ColorBar(state: UiState) {
 private fun Hearts(hearts: Int) {
     val description = stringResource(R.string.hearts_description, hearts, GameState.MAX_HEARTS)
     val full = if (LocalBoardPalette.current === DarkBoardPalette) HeartRedDark else HeartRed
-    Row(Modifier.semantics { contentDescription = description }) {
+    Row(
+        Modifier.semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         repeat(GameState.MAX_HEARTS) { i ->
-            Text(
-                text = if (i < hearts) "♥" else "♡",
-                color = if (i < hearts) full else MaterialTheme.colorScheme.outline,
-                fontSize = 30.sp,
+            Icon(
+                painter = painterResource(if (i < hearts) R.drawable.ic_heart else R.drawable.ic_heart_outline),
+                contentDescription = null,
+                tint = if (i < hearts) full else MaterialTheme.colorScheme.outline,
+                modifier = Modifier.size(26.dp),
             )
         }
     }

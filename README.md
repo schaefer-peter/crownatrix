@@ -52,7 +52,7 @@ The app is a native **Kotlin / Jetpack Compose** application with no network acc
 ## Technical overview
 
 - **Language:** Kotlin 2.2
-- **UI:** Jetpack Compose with Material 3, custom `Canvas` board
+- **UI:** Jetpack Compose with Material 3; a custom `Canvas` board and a brand palette derived from the app icon
 - **Architecture:** Immutable game logic (`engine`) separated from UI and Android integration; `PuzzleViewModel` holds the state as a `StateFlow`
 - **Minimum SDK:** 24, **compile/target SDK:** 37
 - **Build:** Gradle wrapper (AGP 9.5), versions centralized in `gradle/libs.versions.toml`
