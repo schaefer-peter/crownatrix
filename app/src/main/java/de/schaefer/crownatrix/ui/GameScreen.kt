@@ -420,6 +420,7 @@ private fun formatTime(seconds: Int) = "%02d:%02d".format(seconds / 60, seconds 
 /** Stage-one banner text: which unit(s) to look at. */
 @Composable
 private fun hintPrompt(hint: Hint): String {
+    if (hint.reason == HintReason.INCONSISTENT) return stringResource(R.string.hint_prompt_warning)
     val kinds = hint.highlight.map { it.kind }.distinct()
     val plural = hint.highlight.size > 1
     return when {
@@ -453,10 +454,15 @@ private fun hintExplanation(hint: Hint, size: Int): String {
             R.string.hint_fallback,
             cellLabel(hint.targetCells.first(), size),
         )
+        HintReason.INCONSISTENT -> stringResource(
+            R.string.hint_inconsistent,
+            unitList(hint.highlight),
+        )
     }
     val action = when (hint.action) {
         HintAction.PLACE_CROWN -> stringResource(R.string.hint_action_place)
         HintAction.MARK_X -> stringResource(R.string.hint_action_mark)
+        HintAction.WARN -> stringResource(R.string.hint_action_check)
     }
     return "$reason $action"
 }

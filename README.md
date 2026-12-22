@@ -82,10 +82,11 @@ app/src/main/java/de/schaefer/crownatrix/
 
 The hint button is deliberately fair: it never plays the move for you. `HintAnalyzer` looks for the next followable step in this order:
 
-1. **Single candidate** – a region, row, or column has exactly one free, conflict-free cell left, so that cell must hold the crown.
-2. **Elimination** – all possible cells of a region lie in one row or column (or, conversely, all possible cells of a row or column lie in one region), so the remaining cells of that line (or region) can be crossed out.
-3. **Pair elimination** – two regions are both confined to the same two rows or columns (or, conversely, two rows or columns are both confined to the same two regions), so the remaining cells of those lines (or regions) can be crossed out.
-4. **Solution hint** – if no logical pattern applies, an unsolved cell from the unique solution is revealed. This is a spoiler, not a deduction, and the app says so explicitly.
+1. **Inconsistency** – if a region, row, or column can no longer hold a crown at all, the hint says so and highlights that unit without revealing which mark is wrong. This usually means a wrong X mark.
+2. **Single candidate** – a region, row, or column has exactly one free, conflict-free cell left, so that cell must hold the crown.
+3. **Elimination** – all possible cells of a region lie in one row or column (or, conversely, all possible cells of a row or column lie in one region), so the remaining cells of that line (or region) can be crossed out.
+4. **Pair elimination** – two regions are both confined to the same two rows or columns (or, conversely, two rows or columns are both confined to the same two regions), so the remaining cells of those lines (or regions) can be crossed out.
+5. **Solution hint** – if no logical pattern applies, an unsolved cell from the unique solution is revealed. This is a spoiler, not a deduction, and the app says so explicitly.
 
 The button works in two stages: the first tap highlights the relevant regions, rows, or columns together with a short prompt; a second tap reveals the explanation (which names the units and the cells involved) and marks the affected cells. Any move clears the highlight again. The number of hints used is counted per game and shown on the win screen ("Without hints" or "Hints used: N").
 
@@ -119,5 +120,5 @@ The engine is covered by unit tests under `app/src/test/.../engine/`:
 - `GameStateTest` – moves, undo, hearts, grace period, strict/fair rules, win/loss
 - `GeneratorTest` – generated puzzles are valid and uniquely solvable
 - `SolverTest` – solution counting and uniqueness checks
-- `HintAnalyzerTest` – single-candidate, single- and pair-elimination, and fallback hints, plus a property test that hints never contradict the solution
+- `HintAnalyzerTest` – single-candidate, single- and pair-elimination, inconsistency warning, and fallback hints, plus a property test that hints never contradict the solution
 - `GameSerializerTest` – serialization/deserialization and rejection of invalid data

@@ -39,6 +39,9 @@
     <string name="hint_prompt_column">Schau dir diese Spalte genauer an …</string>
     <string name="hint_prompt_columns">Schau dir diese Spalten genauer an …</string>
     <string name="hint_prompt_generic">Schau dir die markierten Bereiche genauer an …</string>
+    <string name="hint_prompt_warning">Hier stimmt etwas nicht – schau dir den markierten Bereich genauer an …</string>
+    <string name="hint_inconsistent">In %1$s gibt es kein mögliches Feld mehr für eine Krone.</string>
+    <string name="hint_action_check">Das deutet auf eine falsche X-Markierung hin – prüfe deine Markierungen.</string>
     <string name="hint_single">%1$s hat nur noch ein freies Feld: %2$s.</string>
     <string name="hint_elim">Die möglichen Kronen von %1$s liegen nur in %2$s – dort sind keine weiteren Kronen möglich: %3$s.</string>
     <string name="hint_fallback">Kein einfaches Muster gefunden. %1$s gehört zur Lösung – das ist ein Lösungshinweis, keine Herleitung.</string>

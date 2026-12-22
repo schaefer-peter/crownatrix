@@ -1,7 +1,7 @@
 package de.schaefer.crownatrix.engine
 
 /** What the player should do with the cells a [Hint] points at. */
-enum class HintAction { PLACE_CROWN, MARK_X }
+enum class HintAction { PLACE_CROWN, MARK_X, WARN }
 
 /** The kind of unit a hint refers to. */
 enum class HintTarget { REGION, ROW, COLUMN }
@@ -22,6 +22,9 @@ enum class HintReason {
 
     /** Two rows (or columns) are both confined to the same two regions. */
     PAIR_LINES_TO_REGIONS_ELIMINATION,
+
+    /** The board can no longer be completed; usually a wrong X mark. */
+    INCONSISTENT,
 
     /** No simple pattern applies; a cell of the unique solution is revealed. */
     SOLUTION_FALLBACK,
@@ -49,10 +52,11 @@ data class Hint(
 
 /**
  * Finds the next followable step from the current state, in this priority:
- * 1. single candidate (a region/row/column with exactly one free, conflict-free cell),
- * 2. single-unit elimination (a region confined to a line, or a line confined to a region),
- * 3. pair elimination (two regions in two lines, or two lines in two regions),
- * 4. fallback (an unsolved cell taken from the unique solution).
+ * 1. inconsistency (a unit that can never hold a crown, usually a wrong X mark),
+ * 2. single candidate (a region/row/column with exactly one free, conflict-free cell),
+ * 3. single-unit elimination (a region confined to a line, or a line confined to a region),
+ * 4. pair elimination (two regions in two lines, or two lines in two regions),
+ * 5. fallback (an unsolved cell taken from the unique solution).
  *
  * Returns null when the puzzle is solved or no hint can be derived. A cell still counts as a
  * possible crown position when it is empty and conflicts with no already placed crown.
@@ -83,7 +87,17 @@ object HintAnalyzer {
         fun unit(kind: HintTarget, index: Int) = HintUnit(kind, index)
         fun free(cells: List<Int>) = cells.filter { board[it] == CellState.EMPTY }
 
-        // 1) Single candidate: exactly one free, conflict-free cell in a region, row, or column.
+        // 1) Inconsistency: a unit without a crown and without any possible cell can never be completed.
+        val stuck = buildList {
+            regions.forEachIndexed { r, cells -> if (!hasQueen(cells) && regionCandidates[r].isEmpty()) add(unit(HintTarget.REGION, r)) }
+            rows.forEachIndexed { r, cells -> if (!hasQueen(cells) && rowCandidates[r].isEmpty()) add(unit(HintTarget.ROW, r)) }
+            columns.forEachIndexed { c, cells -> if (!hasQueen(cells) && columnCandidates[c].isEmpty()) add(unit(HintTarget.COLUMN, c)) }
+        }
+        if (stuck.isNotEmpty()) {
+            return Hint(HintAction.WARN, HintReason.INCONSISTENT, stuck, targetCells = emptyList())
+        }
+
+        // 2) Single candidate: exactly one free, conflict-free cell in a region, row, or column.
         regionCandidates.forEachIndexed { r, cells ->
             if (cells.size == 1) return Hint(HintAction.PLACE_CROWN, HintReason.SINGLE_CANDIDATE, listOf(unit(HintTarget.REGION, r)), targetCells = cells)
         }

@@ -115,6 +115,16 @@ class HintAnalyzerTest {
     }
 
     @Test
+    fun inconsistentBoardWarnsInsteadOfGuessing() {
+        // Row 2 has been crossed out completely, so it can never hold a crown.
+        val h = hint(puzzle, xMarks = setOf(8, 9, 10, 11))!!
+        assertEquals(HintAction.WARN, h.action)
+        assertEquals(HintReason.INCONSISTENT, h.reason)
+        assertEquals(listOf(row(2)), h.highlight)
+        assertTrue(h.targetCells.isEmpty())
+    }
+
+    @Test
     fun noHintOnASolvedBoard() {
         val solved = Board(puzzle, List(16) { CellState.EMPTY }.toMutableList().also {
             listOf(2, 4, 11, 13).forEach { cell -> it[cell] = CellState.QUEEN }
@@ -133,10 +143,12 @@ class HintAnalyzerTest {
                 when (h.action) {
                     HintAction.PLACE_CROWN -> h.targetCells.forEach { assertTrue("size $size seed $seed", puzzle.isSolutionCell(it)) }
                     HintAction.MARK_X -> h.targetCells.forEach { assertFalse("size $size seed $seed", puzzle.isSolutionCell(it)) }
+                    HintAction.WARN -> throw AssertionError("unexpected warning for size $size seed $seed")
                 }
                 game = when (h.action) {
                     HintAction.PLACE_CROWN -> game.toggleQueen(h.targetCells.first())
                     HintAction.MARK_X -> game.markCells(h.targetCells)
+                    HintAction.WARN -> throw AssertionError("unexpected warning for size $size seed $seed")
                 }
             }
             assertTrue("size $size seed $seed", game.board.isSolved())
