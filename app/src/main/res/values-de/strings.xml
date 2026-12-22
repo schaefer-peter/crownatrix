@@ -90,4 +90,11 @@
     <string name="share">Teilen</string>
     <string name="share_title">%1$s — %2$s</string>
     <string name="share_streak">🔥 Streak: %1$d</string>
+    <string name="board_style">Farbstil</string>
+    <string name="style_classic">Klassisch</string>
+    <string name="style_mono">Mono</string>
+    <string name="style_pastel">Pastell</string>
+    <string name="style_vivid">Kräftig</string>
+    <string name="level">Level %1$d</string>
+    <string name="xp_gained">+%1$d XP</string>
 </resources>

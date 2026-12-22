@@ -6,8 +6,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import de.schaefer.crownatrix.BoardStyle
 
 private val DarkColorScheme = darkColorScheme(
     primary = Color(0xFF5BD6C9),
@@ -60,13 +62,15 @@ private val LightColorScheme = lightColorScheme(
 @Composable
 fun CrownatrixTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    boardStyle: BoardStyle = BoardStyle.CLASSIC,
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
         typography = Typography,
     ) {
-        CompositionLocalProvider(LocalBoardPalette provides if (darkTheme) DarkBoardPalette else LightBoardPalette) {
+        val palette = remember(boardStyle, darkTheme) { boardPalette(boardStyle, darkTheme) }
+        CompositionLocalProvider(LocalBoardPalette provides palette) {
             content()
         }
     }
