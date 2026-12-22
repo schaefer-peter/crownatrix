@@ -26,6 +26,7 @@ import de.schaefer.crownatrix.ui.theme.CrownatrixTheme
 
 class MainActivity : ComponentActivity() {
     private val viewModel: PuzzleViewModel by viewModels()
+    private val soundPlayer by lazy { SoundPlayer(this) }
 
     private val actions = object : GameActions {
         override fun onTap(index: Int) = viewModel.onCellTap(index)
@@ -44,6 +45,7 @@ class MainActivity : ComponentActivity() {
         override fun setAutoX(enabled: Boolean) = viewModel.updateSettings { copy(autoX = enabled) }
         override fun setStrictMode(enabled: Boolean) = viewModel.updateSettings { copy(strictMode = enabled) }
         override fun setZenMode(enabled: Boolean) = viewModel.updateSettings { copy(zenMode = enabled) }
+        override fun setSound(enabled: Boolean) = viewModel.updateSettings { copy(sound = enabled) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,15 +72,27 @@ class MainActivity : ComponentActivity() {
             val haptic = LocalHapticFeedback.current
             LaunchedEffect(Unit) {
                 viewModel.events.collect { event ->
-                    if (!viewModel.state.value.settings.haptics) return@collect
-                    haptic.performHapticFeedback(
-                        when (event) {
-                            GameEvent.MARK -> HapticFeedbackType.TextHandleMove
-                            GameEvent.QUEEN -> HapticFeedbackType.ToggleOn
-                            GameEvent.CONFLICT, GameEvent.MISTAKE, GameEvent.LOST -> HapticFeedbackType.Reject
-                            GameEvent.WON -> HapticFeedbackType.Confirm
-                        }
-                    )
+                    val settings = viewModel.state.value.settings
+                    if (settings.haptics) {
+                        haptic.performHapticFeedback(
+                            when (event) {
+                                GameEvent.MARK -> HapticFeedbackType.TextHandleMove
+                                GameEvent.QUEEN -> HapticFeedbackType.ToggleOn
+                                GameEvent.CONFLICT, GameEvent.MISTAKE, GameEvent.LOST -> HapticFeedbackType.Reject
+                                GameEvent.WON -> HapticFeedbackType.Confirm
+                            }
+                        )
+                    }
+                    if (settings.sound) {
+                        soundPlayer.play(
+                            when (event) {
+                                GameEvent.MARK -> R.raw.sfx_mark
+                                GameEvent.QUEEN -> R.raw.sfx_place
+                                GameEvent.CONFLICT, GameEvent.MISTAKE, GameEvent.LOST -> R.raw.sfx_error
+                                GameEvent.WON -> R.raw.sfx_win
+                            }
+                        )
+                    }
                 }
             }
 
@@ -98,5 +112,10 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         viewModel.setPaused(true)
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        soundPlayer.release()
+        super.onDestroy()
     }
 }

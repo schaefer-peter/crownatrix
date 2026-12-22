@@ -59,6 +59,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -114,6 +115,7 @@ interface GameActions {
     fun setAutoX(enabled: Boolean)
     fun setStrictMode(enabled: Boolean)
     fun setZenMode(enabled: Boolean)
+    fun setSound(enabled: Boolean)
 }
 
 @Composable
@@ -632,27 +634,22 @@ private fun StatsDialog(stats: Stats, onDismiss: () -> Unit) {
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.stats_tokens, stats.tokens), style = MaterialTheme.typography.bodyMedium)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    for (day in DayKey.recent(14)) {
-                        val done = day in stats.solvedDays
-                        Box(
-                            Modifier
-                                .size(14.dp)
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(
-                                    if (done) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.surfaceVariant,
-                                ),
-                        )
-                    }
-                }
+                StreakHeatmap(stats.solvedDays)
                 HorizontalDivider()
+                val ranking = Puzzle.SIZE_RANGE
+                    .mapNotNull { size -> stats.size(size).bestSeconds?.let { size to it } }
+                    .sortedBy { it.second }
+                    .mapIndexed { index, pair -> pair.first to index }
+                    .toMap()
                 for (size in Puzzle.SIZE_RANGE) {
                     val s = stats.size(size)
+                    val best = s.bestSeconds
+                    val bestText = if (best != null) stringResource(R.string.stats_best, formatTime(best)) else stringResource(R.string.stats_none)
+                    val medal = when (ranking[size]) { 0 -> "🥇"; 1 -> "🥈"; 2 -> "🥉"; else -> null }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(boardLabel(size), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            s.bestSeconds?.let { stringResource(R.string.stats_best, formatTime(it)) } ?: stringResource(R.string.stats_none),
+                            (if (medal != null) "$medal " else "") + bestText,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -764,6 +761,7 @@ private fun SettingsDialog(state: UiState, actions: GameActions, onDismiss: () -
                     }
                 }
                 SwitchRow(stringResource(R.string.haptics), null, settings.haptics, actions::setHaptics)
+                SwitchRow(stringResource(R.string.sound), null, settings.sound, actions::setSound)
                 SwitchRow(stringResource(R.string.auto_x), stringResource(R.string.auto_x_description), settings.autoX, actions::setAutoX)
                 SwitchRow(stringResource(R.string.strict_mode), stringResource(R.string.strict_mode_description), settings.strictMode, actions::setStrictMode)
                 SwitchRow(stringResource(R.string.zen_mode), stringResource(R.string.zen_mode_description), settings.zenMode, actions::setZenMode)
@@ -815,6 +813,36 @@ private fun boardLabel(size: Int): String {
     }
     return if (difficulty != null) stringResource(R.string.board_label_difficulty, size, stringResource(difficulty))
     else stringResource(R.string.board_label, size)
+}
+
+/** A 12-week calendar heatmap of the days on which the daily puzzle was solved. */
+@Composable
+private fun StreakHeatmap(solvedDays: Set<Int>, weeks: Int = 12) {
+    val today = DayKey.today()
+    val todayWeekday = DayKey.weekday(today)
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        for (week in weeks - 1 downTo 0) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                for (weekday in 0 until 7) {
+                    val offset = week * 7 + (todayWeekday - weekday)
+                    val future = offset < 0
+                    val done = !future && DayKey.minusDays(today, offset) in solvedDays
+                    Box(
+                        Modifier
+                            .size(11.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(
+                                when {
+                                    future -> Color.Transparent
+                                    done -> MaterialTheme.colorScheme.primary
+                                    else -> MaterialTheme.colorScheme.surfaceVariant
+                                },
+                            ),
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

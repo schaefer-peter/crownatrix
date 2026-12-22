@@ -11,7 +11,7 @@ The app is a native **Kotlin / Jetpack Compose** application with no network acc
 - **Controls** via tap, double tap, long press, and swipe
 - **Undo** for entire moves (including automatically placed X marks), without refunding hearts
 - **Two-stage hints**: a hint button first highlights the relevant region, row, or column, then reveals the reasoning and marks the affected cells without playing the move; hints used are counted per game
-- **Daily puzzle** with a day-streak counter and a statistics screen (best times and wins/losses per board size)
+- **Daily puzzle** with a day-streak counter and a statistics screen (a 12-week heatmap, best times and per-size records)
 - **Zen mode** (no timer, no hearts, not counted), a **weekly challenge** (a seeded 10×10) and an **archive** to replay past dailies
 - **Stars and achievements**: up to three stars per solve (fewer for hints or lost hearts) and unlockable achievements
 - **Hint tokens**: earn tokens by solving puzzles (more for a clean solve) and spend them on hints
@@ -23,7 +23,7 @@ The app is a native **Kotlin / Jetpack Compose** application with no network acc
 - **Timer** that pauses while the app is not visible
 - **Portrait and landscape** layouts
 - **English and German** interface that follows the system language
-- **Haptic feedback** for game events (marking, crown, conflict, mistake, win, loss)
+- **Haptic and sound feedback** for game events (marking, crown, conflict, mistake, win, loss), both optional
 - **Win celebration** with a diagonal wave of light and a burst of confetti
 - **Region color bar** above the board showing every region color and which regions already hold a crown
 

@@ -21,6 +21,7 @@ data class Settings(
     val boardSize: Int = Puzzle.DEFAULT_SIZE,
     val boardStyle: BoardStyle = BoardStyle.CLASSIC,
     val zenMode: Boolean = false,
+    val sound: Boolean = true,
 )
 
 /** Local storage via SharedPreferences (no network, no cloud). */
@@ -35,6 +36,7 @@ class SettingsStore(context: Context) {
         boardSize = prefs.getInt(KEY_SIZE, Puzzle.DEFAULT_SIZE).coerceIn(Puzzle.SIZE_RANGE),
         boardStyle = BoardStyle.entries.firstOrNull { it.name == prefs.getString(KEY_STYLE, null) } ?: BoardStyle.CLASSIC,
         zenMode = prefs.getBoolean(KEY_ZEN, false),
+        sound = prefs.getBoolean(KEY_SOUND, true),
     )
 
     fun save(settings: Settings) {
@@ -46,6 +48,7 @@ class SettingsStore(context: Context) {
             .putInt(KEY_SIZE, settings.boardSize)
             .putString(KEY_STYLE, settings.boardStyle.name)
             .putBoolean(KEY_ZEN, settings.zenMode)
+            .putBoolean(KEY_SOUND, settings.sound)
             .apply()
     }
 
@@ -57,6 +60,7 @@ class SettingsStore(context: Context) {
         const val KEY_SIZE = "size"
         const val KEY_STYLE = "board_style"
         const val KEY_ZEN = "zen_mode"
+        const val KEY_SOUND = "sound"
     }
 }
 
