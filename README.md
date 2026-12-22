@@ -113,6 +113,10 @@ Alternatively, open the project in Android Studio and start it via the run confi
 
 Built APKs are named after the app (`Crownatrix-<variant>.apk`), so a debug build lands at `app/build/outputs/apk/debug/Crownatrix-debug.apk`.
 
+### Releases
+
+Pushing to `main` runs the **Build and release** workflow (`.github/workflows/release.yml`). It runs the unit tests, builds the debug APK, and publishes it as a GitHub Release. The version is derived from the workflow run number (`1.0.<run>`, with `versionCode = <run>`), so it increments automatically; the APK is also attached to the run as a workflow artifact. The build reads the version from Gradle properties (`-PversionCode` / `-PversionName`) and falls back to `1` / `1.0` when they are absent.
+
 ## Tests
 
 The engine is covered by unit tests under `app/src/test/.../engine/`:

@@ -5,6 +5,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Version can be overridden from CI, e.g. -PversionCode=137 -PversionName=1.0.137.
+val appVersionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull() ?: 1
+val appVersionName = providers.gradleProperty("versionName").orNull ?: "1.0"
+
 android {
     namespace = "de.schaefer.crownatrix"
     compileSdk {
@@ -15,8 +19,8 @@ android {
         applicationId = "de.schaefer.crownatrix"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
