@@ -1,4 +1,4 @@
-package com.example.meinpuzzle.ui.theme
+package de.schaefer.crownatrix.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

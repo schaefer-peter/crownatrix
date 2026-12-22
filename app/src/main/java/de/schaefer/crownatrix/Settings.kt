@@ -1,7 +1,7 @@
-package com.example.meinpuzzle
+package de.schaefer.crownatrix
 
 import android.content.Context
-import com.example.meinpuzzle.engine.Puzzle
+import de.schaefer.crownatrix.engine.Puzzle
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 

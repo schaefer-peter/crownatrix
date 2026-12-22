@@ -1,4 +1,4 @@
-package com.example.meinpuzzle
+package de.schaefer.crownatrix
 
 import android.graphics.Color
 import android.os.Bundle
@@ -18,10 +18,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import com.example.meinpuzzle.engine.GameEvent
-import com.example.meinpuzzle.ui.GameActions
-import com.example.meinpuzzle.ui.GameScreen
-import com.example.meinpuzzle.ui.theme.MeinPuzzleTheme
+import de.schaefer.crownatrix.engine.GameEvent
+import de.schaefer.crownatrix.ui.GameActions
+import de.schaefer.crownatrix.ui.GameScreen
+import de.schaefer.crownatrix.ui.theme.CrownatrixTheme
 
 class MainActivity : ComponentActivity() {
     private val viewModel: PuzzleViewModel by viewModels()
@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            MeinPuzzleTheme(darkTheme = dark) {
+            CrownatrixTheme(darkTheme = dark) {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     GameScreen(state, actions, Modifier.padding(innerPadding))
                 }

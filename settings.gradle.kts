@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Mein Puzzle"
+rootProject.name = "Crownatrix"
 include(":app")

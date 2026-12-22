@@ -1,4 +1,4 @@
-package com.example.meinpuzzle.ui
+package de.schaefer.crownatrix.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -30,9 +30,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.meinpuzzle.engine.Board
-import com.example.meinpuzzle.engine.CellState
-import com.example.meinpuzzle.ui.theme.LocalBoardPalette
+import de.schaefer.crownatrix.engine.Board
+import de.schaefer.crownatrix.engine.CellState
+import de.schaefer.crownatrix.ui.theme.LocalBoardPalette
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs

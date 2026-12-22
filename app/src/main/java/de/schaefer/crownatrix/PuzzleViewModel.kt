@@ -1,17 +1,17 @@
-package com.example.meinpuzzle
+package de.schaefer.crownatrix
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.meinpuzzle.engine.Board
-import com.example.meinpuzzle.engine.GameEvent
-import com.example.meinpuzzle.engine.GameSerializer
-import com.example.meinpuzzle.engine.SavedGame
-import com.example.meinpuzzle.engine.GameState
-import com.example.meinpuzzle.engine.GameStatus
-import com.example.meinpuzzle.engine.Rules
-import com.example.meinpuzzle.engine.Puzzle
-import com.example.meinpuzzle.engine.PuzzleGenerator
+import de.schaefer.crownatrix.engine.Board
+import de.schaefer.crownatrix.engine.GameEvent
+import de.schaefer.crownatrix.engine.GameSerializer
+import de.schaefer.crownatrix.engine.SavedGame
+import de.schaefer.crownatrix.engine.GameState
+import de.schaefer.crownatrix.engine.GameStatus
+import de.schaefer.crownatrix.engine.Rules
+import de.schaefer.crownatrix.engine.Puzzle
+import de.schaefer.crownatrix.engine.PuzzleGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel

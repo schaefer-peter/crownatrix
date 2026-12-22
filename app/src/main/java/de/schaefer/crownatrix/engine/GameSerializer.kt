@@ -1,4 +1,4 @@
-package com.example.meinpuzzle.engine
+package de.schaefer.crownatrix.engine
 
 /** A running game plus UI-related values that should be preserved when resuming. */
 data class SavedGame(val game: GameState, val seconds: Int, val queenMode: Boolean)

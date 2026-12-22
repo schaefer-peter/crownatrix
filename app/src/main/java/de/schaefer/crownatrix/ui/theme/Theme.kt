@@ -1,4 +1,4 @@
-package com.example.meinpuzzle.ui.theme
+package de.schaefer.crownatrix.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +26,7 @@ private val LightColorScheme = lightColorScheme(
 )
 
 @Composable
-fun MeinPuzzleTheme(
+fun CrownatrixTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {

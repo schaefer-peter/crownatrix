@@ -1,4 +1,4 @@
-package com.example.meinpuzzle.engine
+package de.schaefer.crownatrix.engine
 
 enum class GameStatus { PLAYING, WON, LOST }
 

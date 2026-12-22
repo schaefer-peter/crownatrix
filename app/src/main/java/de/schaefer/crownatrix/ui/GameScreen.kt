@@ -1,4 +1,4 @@
-package com.example.meinpuzzle.ui
+package de.schaefer.crownatrix.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -50,16 +50,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
-import com.example.meinpuzzle.R
-import com.example.meinpuzzle.ThemeMode
-import com.example.meinpuzzle.UiState
-import com.example.meinpuzzle.engine.GameState
-import com.example.meinpuzzle.engine.GameStatus
-import com.example.meinpuzzle.engine.Puzzle
-import com.example.meinpuzzle.ui.theme.HeartRed
-import com.example.meinpuzzle.ui.theme.HeartRedDark
-import com.example.meinpuzzle.ui.theme.LocalBoardPalette
-import com.example.meinpuzzle.ui.theme.DarkBoardPalette
+import de.schaefer.crownatrix.R
+import de.schaefer.crownatrix.ThemeMode
+import de.schaefer.crownatrix.UiState
+import de.schaefer.crownatrix.engine.GameState
+import de.schaefer.crownatrix.engine.GameStatus
+import de.schaefer.crownatrix.engine.Puzzle
+import de.schaefer.crownatrix.ui.theme.HeartRed
+import de.schaefer.crownatrix.ui.theme.HeartRedDark
+import de.schaefer.crownatrix.ui.theme.LocalBoardPalette
+import de.schaefer.crownatrix.ui.theme.DarkBoardPalette
 
 interface GameActions {
     fun onTap(index: Int)

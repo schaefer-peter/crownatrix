@@ -1,4 +1,4 @@
-package com.example.meinpuzzle.engine
+package de.schaefer.crownatrix.engine
 
 enum class CellState { EMPTY, MARKED_X, QUEEN }
 

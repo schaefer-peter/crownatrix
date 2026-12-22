@@ -1,4 +1,4 @@
-# Mein Puzzle
+# Crownatrix
 
 An Android app in the style of the **Queens** puzzle: on a color-coded board, crowns must be placed so that every row, every column, and every colored region contains exactly one crown, and no two crowns touch — not even diagonally.
 
@@ -53,7 +53,7 @@ The app is a native **Kotlin / Jetpack Compose** application with no network acc
 ### Project structure
 
 ```
-app/src/main/java/com/example/meinpuzzle/
+app/src/main/java/de/schaefer/crownatrix/
 ├── MainActivity.kt          Entry point, theme, haptics integration
 ├── PuzzleViewModel.kt       State, timer, generation, persistence, input handling
 ├── Settings.kt              Settings and game storage (SharedPreferences)

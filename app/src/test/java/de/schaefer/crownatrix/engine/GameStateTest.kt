@@ -1,4 +1,4 @@
-package com.example.meinpuzzle.engine
+package de.schaefer.crownatrix.engine
 
 import kotlin.random.Random
 import org.junit.Assert.assertEquals

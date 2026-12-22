@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.meinpuzzle"
+    namespace = "de.schaefer.crownatrix"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.meinpuzzle"
+        applicationId = "de.schaefer.crownatrix"
         minSdk = 24
         targetSdk = 37
         versionCode = 1

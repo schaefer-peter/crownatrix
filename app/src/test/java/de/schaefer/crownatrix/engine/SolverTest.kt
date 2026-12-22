@@ -1,4 +1,4 @@
-package com.example.meinpuzzle.engine
+package de.schaefer.crownatrix.engine
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

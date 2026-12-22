@@ -1,4 +1,4 @@
-package com.example.meinpuzzle.engine
+package de.schaefer.crownatrix.engine
 
 /** Backtracking solver: one crown per row; column and region occupancy as bitmasks. */
 object Solver {
