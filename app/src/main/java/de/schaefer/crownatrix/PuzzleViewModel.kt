@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import de.schaefer.crownatrix.engine.Board
 import de.schaefer.crownatrix.engine.DailyPuzzle
 import de.schaefer.crownatrix.engine.GameEvent
+import de.schaefer.crownatrix.engine.GameMode
 import de.schaefer.crownatrix.engine.GameSerializer
 import de.schaefer.crownatrix.engine.SavedGame
 import de.schaefer.crownatrix.engine.GameState
@@ -43,8 +44,8 @@ data class UiState(
     /** Hint currently shown, or null. */
     val hint: Hint? = null,
     val hintStage: HintStage = HintStage.NONE,
-    /** True while the current game is the shared daily puzzle. */
-    val daily: Boolean = false,
+    /** How the current game was started. */
+    val mode: GameMode = GameMode.RANDOM,
     val stats: Stats = Stats(),
     /** Achievements unlocked by the just-finished game. */
     val newAchievements: List<Achievement> = emptyList(),
@@ -83,7 +84,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
                 queenMode = restored.queenMode,
                 settings = initialSettings.copy(boardSize = size),
                 hintsUsed = restored.hintsUsed,
-                daily = restored.daily,
+                mode = restored.mode,
                 stats = _state.value.stats,
             )
             if (restored.game.pending.isNotEmpty()) scheduleSettle()
@@ -109,17 +110,17 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         updateSettings { copy(boardSize = size) }
         val ready = synchronized(prefetched) { prefetched.remove(size) }
         if (ready != null) {
-            _state.update { it.copy(size = size, game = GameState(Board(ready)), seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, daily = false, newAchievements = emptyList()) }
+            _state.update { it.copy(size = size, game = GameState(Board(ready)), seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, mode = GameMode.RANDOM, newAchievements = emptyList()) }
             persist()
             prefetch(size)
             return
         }
-        _state.update { it.copy(size = size, game = null, seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, daily = false, newAchievements = emptyList()) }
+        _state.update { it.copy(size = size, game = null, seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, mode = GameMode.RANDOM, newAchievements = emptyList()) }
         persist()
         generationJob = viewModelScope.launch(Dispatchers.Default) {
             val puzzle = generator.generate(size) { ensureActive() }
             _state.update {
-                if (id == generationId) it.copy(game = GameState(Board(puzzle)), seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, daily = false) else it
+                if (id == generationId) it.copy(game = GameState(Board(puzzle)), seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, mode = GameMode.RANDOM) else it
             }
             persist()
             prefetch(size)
@@ -132,13 +133,48 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         val id = ++generationId
         val day = DayKey.today()
         _state.update {
-            it.copy(size = DailyPuzzle.SIZE, game = null, seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, daily = true, newAchievements = emptyList())
+            it.copy(size = DailyPuzzle.SIZE, game = null, seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, mode = GameMode.DAILY, newAchievements = emptyList())
         }
         persist()
         generationJob = viewModelScope.launch(Dispatchers.Default) {
             val puzzle = DailyPuzzle.puzzle(day)
             _state.update {
-                if (id == generationId) it.copy(game = GameState(Board(puzzle)), seconds = 0, daily = true) else it
+                if (id == generationId) it.copy(game = GameState(Board(puzzle)), seconds = 0, mode = GameMode.DAILY) else it
+            }
+            persist()
+        }
+    }
+
+    /** Starts the weekly challenge: a larger board, seeded by the ISO week. */
+    fun newWeekly() {
+        generationJob?.cancel()
+        val id = ++generationId
+        val week = DayKey.week()
+        _state.update {
+            it.copy(size = DailyPuzzle.WEEKLY_SIZE, game = null, seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, mode = GameMode.WEEKLY, newAchievements = emptyList())
+        }
+        persist()
+        generationJob = viewModelScope.launch(Dispatchers.Default) {
+            val puzzle = DailyPuzzle.weekly(week)
+            _state.update {
+                if (id == generationId) it.copy(game = GameState(Board(puzzle)), seconds = 0, mode = GameMode.WEEKLY) else it
+            }
+            persist()
+        }
+    }
+
+    /** Replays a past daily puzzle (seeded by [day]); it does not affect the streak. */
+    fun newArchive(day: Int) {
+        generationJob?.cancel()
+        val id = ++generationId
+        _state.update {
+            it.copy(size = DailyPuzzle.SIZE, game = null, seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, mode = GameMode.ARCHIVE, newAchievements = emptyList())
+        }
+        persist()
+        generationJob = viewModelScope.launch(Dispatchers.Default) {
+            val puzzle = DailyPuzzle.puzzle(day)
+            _state.update {
+                if (id == generationId) it.copy(game = GameState(Board(puzzle)), seconds = 0, mode = GameMode.ARCHIVE) else it
             }
             persist()
         }
@@ -164,7 +200,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         val s = _state.value
         val game = s.game
         if (game != null && game.status == GameStatus.PLAYING) {
-            gameStore.save(GameSerializer.serialize(SavedGame(game, s.seconds, s.queenMode, s.hintsUsed, s.daily)))
+            gameStore.save(GameSerializer.serialize(SavedGame(game, s.seconds, s.queenMode, s.hintsUsed, s.mode)))
         } else {
             gameStore.clear()
         }
@@ -232,15 +268,22 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         _state.update { it.copy(settings = updated) }
     }
 
-    private fun rules() = _state.value.settings.let { Rules(autoX = it.autoX, strict = it.strictMode) }
+    private fun rules() = _state.value.settings.let { Rules(autoX = it.autoX, strict = it.strictMode && !it.zenMode) }
 
     private fun now() = System.nanoTime() / 1_000_000
 
     private fun updateGame(transform: (GameState) -> GameState) {
         val s = _state.value
         val old = s.game ?: return
-        val new = transform(old)
-        if (new === old) return
+        val raw = transform(old)
+        if (raw === old) return
+        val zen = s.settings.zenMode
+        // Zen mode: no hearts are lost and the game never ends in a loss.
+        val new = if (zen && raw.status != GameStatus.WON) {
+            raw.copy(hearts = GameState.MAX_HEARTS, status = GameStatus.PLAYING)
+        } else {
+            raw
+        }
         // A real move (new or changed history) clears the hint highlight; bookkeeping does not.
         val moved = new.history !== old.history
         _state.update {
@@ -253,18 +296,22 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         persist()
         new.eventSince(old)?.let { _events.trySend(it) }
         if ((new.pending.keys - old.pending.keys).isNotEmpty()) scheduleSettle()
-        if (old.status == GameStatus.PLAYING && new.status != GameStatus.PLAYING) {
-            recordOutcome(new, s.seconds, s.hintsUsed, s.daily)
+        // Zen games are not recorded, so they cannot be used to farm progress.
+        if (!zen && old.status == GameStatus.PLAYING && new.status != GameStatus.PLAYING) {
+            recordOutcome(new, s.seconds, s.hintsUsed, s.mode)
         }
     }
 
     /** Updates the local statistics once a game has finished. */
-    private fun recordOutcome(game: GameState, seconds: Int, hintsUsed: Int, daily: Boolean) {
+    private fun recordOutcome(game: GameState, seconds: Int, hintsUsed: Int, mode: GameMode) {
         val stats = _state.value.stats
         if (game.status == GameStatus.WON) {
             val noHints = hintsUsed == 0
             val perfect = game.hearts == GameState.MAX_HEARTS
-            val updated = stats.recordWin(game.board.size, seconds, noHints, perfect, daily, DayKey.today(), DayKey.yesterday())
+            val updated = stats.recordWin(
+                game.board.size, seconds, noHints, perfect, mode,
+                DayKey.today(), DayKey.yesterday(), DayKey.week(),
+            )
             val unlockedNow = Achievements.unlocked(updated) - Achievements.unlocked(stats)
             statsStore.save(updated)
             _state.update { it.copy(stats = updated, newAchievements = unlockedNow.toList()) }

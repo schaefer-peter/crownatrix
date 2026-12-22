@@ -36,11 +36,14 @@ class MainActivity : ComponentActivity() {
         override fun toggleMode() = viewModel.toggleQueenMode()
         override fun newGame(size: Int) = viewModel.newGame(size)
         override fun newDaily() = viewModel.newDaily()
+        override fun newWeekly() = viewModel.newWeekly()
+        override fun newArchive(day: Int) = viewModel.newArchive(day)
         override fun setTheme(mode: ThemeMode) = viewModel.updateSettings { copy(themeMode = mode) }
         override fun setBoardStyle(style: BoardStyle) = viewModel.updateSettings { copy(boardStyle = style) }
         override fun setHaptics(enabled: Boolean) = viewModel.updateSettings { copy(haptics = enabled) }
         override fun setAutoX(enabled: Boolean) = viewModel.updateSettings { copy(autoX = enabled) }
         override fun setStrictMode(enabled: Boolean) = viewModel.updateSettings { copy(strictMode = enabled) }
+        override fun setZenMode(enabled: Boolean) = viewModel.updateSettings { copy(zenMode = enabled) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

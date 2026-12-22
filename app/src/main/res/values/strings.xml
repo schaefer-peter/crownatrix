@@ -97,4 +97,10 @@
     <string name="style_vivid">Vivid</string>
     <string name="level">Level %1$d</string>
     <string name="xp_gained">+%1$d XP</string>
+    <string name="weekly_game">Weekly challenge</string>
+    <string name="weekly_solved">Solved this week ✓</string>
+    <string name="weekly_not_solved">Not solved yet this week</string>
+    <string name="archive">Archive</string>
+    <string name="zen_mode">Zen mode</string>
+    <string name="zen_mode_description">No timer and no hearts – just relax. Zen games are not counted.</string>
 </resources>

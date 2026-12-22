@@ -8,6 +8,9 @@ import kotlin.random.Random
  */
 object DailyPuzzle {
     const val SIZE = 8
+    const val WEEKLY_SIZE = 10
 
     fun puzzle(day: Int): Puzzle = PuzzleGenerator(Random(day.toLong())).generate(SIZE)
+
+    fun weekly(week: Int): Puzzle = PuzzleGenerator(Random(week.toLong() + 5_000_000L)).generate(WEEKLY_SIZE)
 }
