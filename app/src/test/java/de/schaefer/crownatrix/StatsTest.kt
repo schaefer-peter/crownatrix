@@ -1,5 +1,6 @@
 package de.schaefer.crownatrix
 
+import de.schaefer.crownatrix.engine.GameMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -7,13 +8,20 @@ import org.junit.Test
 class StatsTest {
     private val today = 20261222
     private val yesterday = 20261221
+    private val week = 202652
 
     private fun win(size: Int, noHints: Boolean = true, perfect: Boolean = true, daily: Boolean = false) =
-        Stats().recordWin(size, 60, noHints, perfect, daily, today, yesterday)
+        Stats().recordWin(
+            size, 60, noHints, perfect,
+            if (daily) GameMode.DAILY else GameMode.RANDOM, today, yesterday, week,
+        )
+
+    private fun Stats.win(size: Int, mode: GameMode) =
+        recordWin(size, 60, noHints = true, perfect = true, mode = mode, today = today, yesterday = yesterday, week = week)
 
     @Test
     fun firstDailySolveStartsStreak() {
-        val s = Stats().recordWin(8, 60, noHints = true, perfect = true, daily = true, today = today, yesterday = yesterday)
+        val s = Stats().recordWin(8, 60, noHints = true, perfect = true, mode = GameMode.DAILY, today = today, yesterday = yesterday, week = week)
         assertEquals(1, s.currentStreak)
         assertEquals(1, s.bestStreak)
         assertEquals(setOf(today), s.solvedDays)
@@ -23,7 +31,7 @@ class StatsTest {
     @Test
     fun consecutiveDayExtendsStreak() {
         val s = Stats(currentStreak = 3, bestStreak = 3, lastDailyDay = yesterday)
-            .recordWin(8, 60, noHints = false, perfect = false, daily = true, today = today, yesterday = yesterday)
+            .recordWin(8, 60, noHints = false, perfect = false, mode = GameMode.DAILY, today = today, yesterday = yesterday, week = week)
         assertEquals(4, s.currentStreak)
         assertEquals(4, s.bestStreak)
     }
@@ -31,7 +39,7 @@ class StatsTest {
     @Test
     fun solvingTwiceOnTheSameDayDoesNotExtendStreak() {
         val s = Stats(currentStreak = 2, bestStreak = 2, lastDailyDay = today)
-            .recordWin(8, 60, noHints = false, perfect = false, daily = true, today = today, yesterday = yesterday)
+            .recordWin(8, 60, noHints = false, perfect = false, mode = GameMode.DAILY, today = today, yesterday = yesterday, week = week)
         assertEquals(2, s.currentStreak)
         assertEquals(1, s.totalSolved)
     }
@@ -39,7 +47,7 @@ class StatsTest {
     @Test
     fun aGapResetsTheStreak() {
         val s = Stats(currentStreak = 5, bestStreak = 5, lastDailyDay = 20261210)
-            .recordWin(8, 60, noHints = false, perfect = false, daily = true, today = today, yesterday = yesterday)
+            .recordWin(8, 60, noHints = false, perfect = false, mode = GameMode.DAILY, today = today, yesterday = yesterday, week = week)
         assertEquals(1, s.currentStreak)
         assertEquals(5, s.bestStreak)
     }
@@ -47,7 +55,7 @@ class StatsTest {
     @Test
     fun nonDailyWinDoesNotAffectStreak() {
         val s = Stats(currentStreak = 2, bestStreak = 2, lastDailyDay = 20261210)
-            .recordWin(6, 30, noHints = true, perfect = true, daily = false, today = today, yesterday = yesterday)
+            .recordWin(6, 30, noHints = true, perfect = true, mode = GameMode.RANDOM, today = today, yesterday = yesterday, week = week)
         assertEquals(2, s.currentStreak)
         assertEquals(emptySet<Int>(), s.solvedDays)
         assertEquals(1, s.size(6).solved)
@@ -57,9 +65,9 @@ class StatsTest {
     @Test
     fun bestTimeAndLossesAreTracked() {
         var s = Stats()
-        s = s.recordWin(8, 90, noHints = false, perfect = false, daily = false, today = today, yesterday = yesterday)
-        s = s.recordWin(8, 45, noHints = true, perfect = true, daily = false, today = today, yesterday = yesterday)
-        s = s.recordWin(8, 120, noHints = false, perfect = false, daily = false, today = today, yesterday = yesterday)
+        s = s.recordWin(8, 90, noHints = false, perfect = false, mode = GameMode.RANDOM, today = today, yesterday = yesterday, week = week)
+        s = s.recordWin(8, 45, noHints = true, perfect = true, mode = GameMode.RANDOM, today = today, yesterday = yesterday, week = week)
+        s = s.recordWin(8, 120, noHints = false, perfect = false, mode = GameMode.RANDOM, today = today, yesterday = yesterday, week = week)
         s = s.recordLoss(8)
         assertEquals(45, s.size(8).bestSeconds ?: -1)
         assertEquals(3, s.size(8).solved)
@@ -79,7 +87,7 @@ class StatsTest {
     @Test
     fun starsAccumulateAndPerfectWinsAreCounted() {
         var s = win(8, noHints = true, perfect = true)
-        s = s.recordWin(8, 60, noHints = false, perfect = true, daily = false, today = today, yesterday = yesterday)
+        s = s.recordWin(8, 60, noHints = false, perfect = true, mode = GameMode.RANDOM, today = today, yesterday = yesterday, week = week)
         assertEquals(5, s.totalStars)
         assertEquals(2, s.perfectSolved)
     }
@@ -116,7 +124,7 @@ class StatsTest {
     @Test
     fun tokensAreCapped() {
         val s = Stats(tokens = Stats.MAX_TOKENS)
-            .recordWin(8, 60, noHints = true, perfect = true, daily = false, today = today, yesterday = yesterday)
+            .recordWin(8, 60, noHints = true, perfect = true, mode = GameMode.RANDOM, today = today, yesterday = yesterday, week = week)
         assertEquals(Stats.MAX_TOKENS, s.tokens)
     }
 
@@ -142,5 +150,12 @@ class StatsTest {
         val leveled = Stats(xp = (BoardStyle.VIVID.unlockLevel - 1) * Stats.XP_PER_LEVEL)
         assertTrue(leveled.isUnlocked(BoardStyle.PASTEL))
         assertTrue(leveled.isUnlocked(BoardStyle.VIVID))
+    }
+
+    @Test
+    fun onlyTheWeeklyModeSetsTheWeeklyWeek() {
+        assertEquals(week, Stats().win(10, GameMode.WEEKLY).lastWeeklyWeek)
+        assertEquals(0, Stats().win(10, GameMode.RANDOM).lastWeeklyWeek)
+        assertEquals(0, Stats().win(10, GameMode.ARCHIVE).lastWeeklyWeek)
     }
 }

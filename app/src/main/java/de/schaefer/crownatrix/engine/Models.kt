@@ -2,6 +2,9 @@ package de.schaefer.crownatrix.engine
 
 enum class CellState { EMPTY, MARKED_X, QUEEN }
 
+/** How a game was started; only [DAILY] advances the streak, [WEEKLY] the weekly challenge. */
+enum class GameMode { RANDOM, DAILY, WEEKLY, ARCHIVE }
+
 /**
  * Immutable puzzle: [regions] contains the region ID (0 until size) of each cell, row by row;
  * [solution] contains the column of the crown for each row.

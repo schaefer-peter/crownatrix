@@ -82,6 +82,7 @@ import de.schaefer.crownatrix.Stats
 import de.schaefer.crownatrix.ThemeMode
 import de.schaefer.crownatrix.UiState
 import de.schaefer.crownatrix.earnedStars
+import de.schaefer.crownatrix.engine.GameMode
 import de.schaefer.crownatrix.engine.GameState
 import de.schaefer.crownatrix.engine.GameStatus
 import de.schaefer.crownatrix.engine.Hint
@@ -105,16 +106,20 @@ interface GameActions {
     fun toggleMode()
     fun newGame(size: Int)
     fun newDaily()
+    fun newWeekly()
+    fun newArchive(day: Int)
     fun setTheme(mode: ThemeMode)
     fun setBoardStyle(style: BoardStyle)
     fun setHaptics(enabled: Boolean)
     fun setAutoX(enabled: Boolean)
     fun setStrictMode(enabled: Boolean)
+    fun setZenMode(enabled: Boolean)
 }
 
 @Composable
 fun GameScreen(state: UiState, actions: GameActions, modifier: Modifier = Modifier) {
     var showNewGame by rememberSaveable { mutableStateOf(false) }
+    var showArchive by rememberSaveable { mutableStateOf(false) }
     var showStats by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
 
@@ -156,9 +161,19 @@ fun GameScreen(state: UiState, actions: GameActions, modifier: Modifier = Modifi
         NewGameDialog(
             selected = state.size,
             dailySolvedToday = DayKey.today() in state.stats.solvedDays,
+            weeklySolved = state.stats.lastWeeklyWeek == DayKey.week(),
             onSelect = { showNewGame = false; actions.newGame(it) },
             onDaily = { showNewGame = false; actions.newDaily() },
+            onWeekly = { showNewGame = false; actions.newWeekly() },
+            onArchive = { showNewGame = false; showArchive = true },
             onDismiss = { showNewGame = false },
+        )
+    }
+    if (showArchive) {
+        ArchiveDialog(
+            stats = state.stats,
+            onSelect = { day -> showArchive = false; actions.newArchive(day) },
+            onDismiss = { showArchive = false },
         )
     }
     if (showStats) StatsDialog(state.stats) { showStats = false }
@@ -176,10 +191,18 @@ private fun TopBar(state: UiState, onStats: () -> Unit, onSettings: () -> Unit) 
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
+            val special = state.settings.zenMode || state.mode != GameMode.RANDOM
+            val label = when {
+                state.settings.zenMode -> stringResource(R.string.zen_mode)
+                state.mode == GameMode.DAILY -> stringResource(R.string.daily_game)
+                state.mode == GameMode.WEEKLY -> stringResource(R.string.weekly_game)
+                state.mode == GameMode.ARCHIVE -> stringResource(R.string.archive)
+                else -> boardLabel(state.size)
+            }
             Text(
-                if (state.daily) stringResource(R.string.daily_game) else boardLabel(state.size),
+                label,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (state.daily) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (special) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (state.stats.currentStreak > 0) {
@@ -287,8 +310,10 @@ private fun Hud(state: UiState, actions: GameActions) {
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             ) { Text(stringResource(R.string.hint_button), maxLines = 1) }
         }
-        Spacer(Modifier.width(10.dp))
-        Text(formatTime(state.seconds), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        if (!state.settings.zenMode) {
+            Spacer(Modifier.width(10.dp))
+            Text(formatTime(state.seconds), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
@@ -443,7 +468,12 @@ private fun shareResult(state: UiState, game: GameState): String {
     val stars = earnedStars(state.hintsUsed == 0, game.hearts == GameState.MAX_HEARTS)
     val starLine = starString(stars)
     val hearts = "❤".repeat(game.hearts) + "🖤".repeat(GameState.MAX_HEARTS - game.hearts)
-    val mode = if (state.daily) stringResource(R.string.daily_game) else boardLabel(state.size)
+    val mode = when (state.mode) {
+        GameMode.DAILY -> stringResource(R.string.daily_game)
+        GameMode.WEEKLY -> stringResource(R.string.weekly_game)
+        GameMode.ARCHIVE -> stringResource(R.string.archive)
+        GameMode.RANDOM -> boardLabel(state.size)
+    }
     return buildString {
         appendLine(stringResource(R.string.share_title, stringResource(R.string.app_name), mode))
         appendLine("$starLine · ${formatTime(state.seconds)} · $hearts")
@@ -478,8 +508,11 @@ private fun BottomBar(state: UiState, actions: GameActions, onNewGame: () -> Uni
 private fun NewGameDialog(
     selected: Int,
     dailySolvedToday: Boolean,
+    weeklySolved: Boolean,
     onSelect: (Int) -> Unit,
     onDaily: () -> Unit,
+    onWeekly: () -> Unit,
+    onArchive: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
@@ -487,21 +520,24 @@ private fun NewGameDialog(
         title = { Text(stringResource(R.string.choose_size)) },
         text = {
             Column {
-                Row(
-                    Modifier.fillMaxWidth().clickable { onDaily() }.padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("🔥", fontSize = 18.sp)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.daily_game), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                        Text(
-                            if (dailySolvedToday) stringResource(R.string.daily_solved_today) else stringResource(R.string.daily_not_solved),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                MenuRow(
+                    emoji = "🔥",
+                    title = stringResource(R.string.daily_game),
+                    subtitle = if (dailySolvedToday) stringResource(R.string.daily_solved_today) else stringResource(R.string.daily_not_solved),
+                    onClick = onDaily,
+                )
+                MenuRow(
+                    emoji = "🗓️",
+                    title = stringResource(R.string.weekly_game),
+                    subtitle = if (weeklySolved) stringResource(R.string.weekly_solved) else stringResource(R.string.weekly_not_solved),
+                    onClick = onWeekly,
+                )
+                MenuRow(
+                    emoji = "📜",
+                    title = stringResource(R.string.archive),
+                    subtitle = null,
+                    onClick = onArchive,
+                )
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 for (size in Puzzle.SIZE_RANGE) {
                     Row(
@@ -515,6 +551,47 @@ private fun NewGameDialog(
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun MenuRow(emoji: String, title: String, subtitle: String?, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(emoji, fontSize = 18.sp)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ArchiveDialog(stats: Stats, onSelect: (Int) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.archive)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                for (day in DayKey.recent(14)) {
+                    val solved = day in stats.solvedDays
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onSelect(day) }.padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(if (solved) "✓" else "·", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(12.dp))
+                        Text(DayKey.label(day), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
 }
 
@@ -689,6 +766,7 @@ private fun SettingsDialog(state: UiState, actions: GameActions, onDismiss: () -
                 SwitchRow(stringResource(R.string.haptics), null, settings.haptics, actions::setHaptics)
                 SwitchRow(stringResource(R.string.auto_x), stringResource(R.string.auto_x_description), settings.autoX, actions::setAutoX)
                 SwitchRow(stringResource(R.string.strict_mode), stringResource(R.string.strict_mode_description), settings.strictMode, actions::setStrictMode)
+                SwitchRow(stringResource(R.string.zen_mode), stringResource(R.string.zen_mode_description), settings.zenMode, actions::setZenMode)
                 HorizontalDivider()
                 Text(stringResource(R.string.how_to_play), style = MaterialTheme.typography.labelLarge)
                 Text(stringResource(R.string.rules), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Start)

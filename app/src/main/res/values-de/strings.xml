@@ -97,4 +97,10 @@
     <string name="style_vivid">Kräftig</string>
     <string name="level">Level %1$d</string>
     <string name="xp_gained">+%1$d XP</string>
+    <string name="weekly_game">Wochen-Challenge</string>
+    <string name="weekly_solved">Diese Woche gelöst ✓</string>
+    <string name="weekly_not_solved">Diese Woche noch offen</string>
+    <string name="archive">Archiv</string>
+    <string name="zen_mode">Zen-Modus</string>
+    <string name="zen_mode_description">Kein Timer und keine Herzen – nur entspannen. Zen-Spiele werden nicht gewertet.</string>
 </resources>

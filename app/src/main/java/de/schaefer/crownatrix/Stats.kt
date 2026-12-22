@@ -1,6 +1,7 @@
 package de.schaefer.crownatrix
 
 import android.content.Context
+import de.schaefer.crownatrix.engine.GameMode
 import de.schaefer.crownatrix.engine.GameState
 import de.schaefer.crownatrix.engine.Puzzle
 
@@ -29,6 +30,8 @@ data class Stats(
     val currentStreak: Int = 0,
     val bestStreak: Int = 0,
     val lastDailyDay: Int = 0,
+    /** Week key (`yyyyWW`) of the last solved weekly challenge. */
+    val lastWeeklyWeek: Int = 0,
     val solvedDays: Set<Int> = emptySet(),
     val bySize: Map<Int, SizeStats> = emptyMap(),
 ) {
@@ -43,15 +46,16 @@ data class Stats(
     /** Whether a cosmetic board style has been unlocked at the current level. */
     fun isUnlocked(style: BoardStyle): Boolean = level >= style.unlockLevel
 
-    /** Records a win. [today]/[yesterday] are day keys used to advance the daily streak. */
+    /** Records a win. [today]/[yesterday]/[week] are day/week keys used for streak and weekly tracking. */
     fun recordWin(
         size: Int,
         seconds: Int,
         noHints: Boolean,
         perfect: Boolean,
-        daily: Boolean,
+        mode: GameMode,
         today: Int,
         yesterday: Int,
+        week: Int,
     ): Stats {
         val s = size(size)
         val updated = s.copy(
@@ -59,6 +63,7 @@ data class Stats(
             noHintSolved = s.noHintSolved + if (noHints) 1 else 0,
             bestSeconds = minOf(s.bestSeconds ?: seconds, seconds),
         )
+        val daily = mode == GameMode.DAILY
         val streak = when {
             !daily || lastDailyDay == today -> currentStreak
             lastDailyDay == yesterday -> currentStreak + 1
@@ -75,6 +80,7 @@ data class Stats(
             currentStreak = streak,
             bestStreak = maxOf(bestStreak, streak),
             lastDailyDay = if (daily) today else lastDailyDay,
+            lastWeeklyWeek = if (mode == GameMode.WEEKLY) week else lastWeeklyWeek,
             solvedDays = if (daily) solvedDays + today else solvedDays,
         )
     }
@@ -118,6 +124,7 @@ class StatsStore(context: Context) {
             currentStreak = prefs.getInt("streak_current", 0),
             bestStreak = prefs.getInt("streak_best", 0),
             lastDailyDay = prefs.getInt("last_daily", 0),
+            lastWeeklyWeek = prefs.getInt("last_weekly", 0),
             solvedDays = prefs.getString("days", "").orEmpty().split(",")
                 .mapNotNull { it.trim().toIntOrNull() }.toSet(),
             bySize = bySize,
@@ -135,6 +142,7 @@ class StatsStore(context: Context) {
             putInt("streak_current", stats.currentStreak)
             putInt("streak_best", stats.bestStreak)
             putInt("last_daily", stats.lastDailyDay)
+            putInt("last_weekly", stats.lastWeeklyWeek)
             putString("days", stats.solvedDays.sorted().joinToString(","))
             for (size in Puzzle.SIZE_RANGE) {
                 val s = stats.bySize[size] ?: SizeStats()
