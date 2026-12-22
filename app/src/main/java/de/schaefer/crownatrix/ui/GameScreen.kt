@@ -1,5 +1,6 @@
 package de.schaefer.crownatrix.ui
 
+import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -51,6 +52,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -345,6 +347,7 @@ private fun Hearts(hearts: Int) {
 @Composable
 private fun ResultCard(state: UiState) {
     val game = state.game ?: return
+    val context = LocalContext.current
     val status = game.status
     val (title, text, container) = when (status) {
         GameStatus.WON -> Triple(
@@ -382,12 +385,37 @@ private fun ResultCard(state: UiState) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                val shareLabel = stringResource(R.string.share)
+                val shareText = shareResult(state, game)
+                TextButton(onClick = {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, shareText)
+                    }
+                    context.startActivity(Intent.createChooser(intent, shareLabel))
+                }) {
+                    Text(shareLabel)
+                }
             }
         }
     }
 }
 
 private fun starString(stars: Int) = "★".repeat(stars) + "☆".repeat(3 - stars)
+
+/** A spoiler-free result summary for the system share sheet (no board, no solution). */
+@Composable
+private fun shareResult(state: UiState, game: GameState): String {
+    val stars = earnedStars(state.hintsUsed == 0, game.hearts == GameState.MAX_HEARTS)
+    val starLine = starString(stars)
+    val hearts = "❤".repeat(game.hearts) + "🖤".repeat(GameState.MAX_HEARTS - game.hearts)
+    val mode = if (state.daily) stringResource(R.string.daily_game) else boardLabel(state.size)
+    return buildString {
+        appendLine(stringResource(R.string.share_title, stringResource(R.string.app_name), mode))
+        appendLine("$starLine · ${formatTime(state.seconds)} · $hearts")
+        if (state.stats.currentStreak > 0) appendLine(stringResource(R.string.share_streak, state.stats.currentStreak))
+    }.trim()
+}
 
 @Composable
 private fun BottomBar(state: UiState, actions: GameActions, onNewGame: () -> Unit) {
