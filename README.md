@@ -13,6 +13,7 @@ The app is a native **Kotlin / Jetpack Compose** application with no network acc
 - **Two-stage hints**: a hint button first highlights the relevant region, row, or column, then reveals the reasoning and marks the affected cells without playing the move; hints used are counted per game
 - **Daily puzzle** with a day-streak counter and a statistics screen (best times and wins/losses per board size)
 - **Stars and achievements**: up to three stars per solve (fewer for hints or lost hearts) and unlockable achievements
+- **Hint tokens**: earn tokens by solving puzzles (more for a clean solve) and spend them on hints
 - **Share a spoiler-free result** (time, stars, hearts, streak) through the system share sheet
 - **Puzzle prefetching** so "New Game" starts almost instantly
 - **Settings**: theme (System/Light/Dark), haptic feedback, automatic X, strict mode, board size for new games, and an About section with the app version

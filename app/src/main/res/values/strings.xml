@@ -34,7 +34,7 @@
     <string name="strict_mode_description">Off: only rule conflicts cost a heart. On: any crown away from the solution costs a heart immediately</string>
     <string name="how_to_play">How to play</string>
     <string name="rules">One crown per row, column and colour region – crowns must not touch, not even diagonally. Tap to place or remove an X. Double-tap, long-press, or crown mode places a crown. Swipe along a row or column to mark every swept empty cell with X. If a conflict appears (highlighted in red) and stays for more than a moment, it costs a heart. Undo does not refund hearts.</string>
-    <string name="hint_button">💡 Hint</string>
+    <string name="hint_button">💡 Hint (%1$d)</string>
     <string name="hint_prompt_region">Take a closer look at this region …</string>
     <string name="hint_prompt_regions">Take a closer look at these regions …</string>
     <string name="hint_prompt_row">Take a closer look at this row …</string>
@@ -68,6 +68,7 @@
     <string name="daily_not_solved">Not solved yet today</string>
     <string name="achievements">Achievements</string>
     <string name="stats_stars">Stars: %1$d</string>
+    <string name="stats_tokens">Hint tokens: %1$d</string>
     <string name="achievement_first_win_title">First crown</string>
     <string name="achievement_first_win_desc">Solve your first puzzle.</string>
     <string name="achievement_daily_first_title">Daily solved</string>

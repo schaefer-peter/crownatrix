@@ -34,7 +34,7 @@
     <string name="strict_mode_description">Aus: nur Regelkonflikte kosten ein Herz. An: jede Krone abseits der Lösung kostet sofort ein Herz</string>
     <string name="how_to_play">So wird gespielt</string>
     <string name="rules">Je eine Krone pro Zeile, Spalte und Farbregion – Kronen dürfen sich nicht berühren, auch nicht diagonal. Tippen setzt oder entfernt ein X. Doppeltippen, langer Druck oder der Modus „Krone“ setzt eine Krone. Wischen entlang einer Zeile oder Spalte setzt X auf alle überstrichenen leeren Felder. Entsteht ein Konflikt (rot markiert) und bleibt er länger als einen Moment bestehen, kostet das ein Herz. Rückgängig erstattet keine Herzen.</string>
-    <string name="hint_button">💡 Tipp</string>
+    <string name="hint_button">💡 Tipp (%1$d)</string>
     <string name="hint_prompt_region">Schau dir diese Region genauer an …</string>
     <string name="hint_prompt_regions">Schau dir diese Regionen genauer an …</string>
     <string name="hint_prompt_row">Schau dir diese Zeile genauer an …</string>
@@ -68,6 +68,7 @@
     <string name="daily_not_solved">Heute noch offen</string>
     <string name="achievements">Erfolge</string>
     <string name="stats_stars">Sterne: %1$d</string>
+    <string name="stats_tokens">Tipp-Münzen: %1$d</string>
     <string name="achievement_first_win_title">Erste Krone</string>
     <string name="achievement_first_win_desc">Löse dein erstes Rätsel.</string>
     <string name="achievement_daily_first_title">Tagesrätsel</string>

@@ -100,4 +100,23 @@ class StatsTest {
         assertTrue(Achievement.STREAK_7 in Achievements.unlocked(streak))
         assertTrue(Achievement.STREAK_30 !in Achievements.unlocked(streak))
     }
+
+    @Test
+    fun cleanWinsEarnMoreTokens() {
+        assertEquals(2, win(8, noHints = true).tokens)
+        assertEquals(1, win(8, noHints = false).tokens)
+    }
+
+    @Test
+    fun spendingTokensNeverGoesNegative() {
+        assertEquals(0, Stats(tokens = 0).spendToken().tokens)
+        assertEquals(1, Stats(tokens = 2).spendToken().tokens)
+    }
+
+    @Test
+    fun tokensAreCapped() {
+        val s = Stats(tokens = Stats.MAX_TOKENS)
+            .recordWin(8, 60, noHints = true, perfect = true, daily = false, today = today, yesterday = yesterday)
+        assertEquals(Stats.MAX_TOKENS, s.tokens)
+    }
 }

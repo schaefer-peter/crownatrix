@@ -266,9 +266,9 @@ private fun Hud(state: UiState, actions: GameActions) {
         Spacer(Modifier.weight(1f))
         FilledTonalButton(
             onClick = actions::hint,
-            enabled = playing,
+            enabled = playing && state.stats.tokens > 0,
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-        ) { Text(stringResource(R.string.hint_button), maxLines = 1) }
+        ) { Text(stringResource(R.string.hint_button, state.stats.tokens), maxLines = 1) }
         Spacer(Modifier.width(10.dp))
         Text(formatTime(state.seconds), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     }
@@ -504,6 +504,11 @@ private fun StatsDialog(stats: Stats, onDismiss: () -> Unit) {
                     Text("⭐", fontSize = 18.sp)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.stats_stars, stats.totalStars), style = MaterialTheme.typography.bodyMedium)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("💡", fontSize = 18.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.stats_tokens, stats.tokens), style = MaterialTheme.typography.bodyMedium)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     for (day in DayKey.recent(14)) {

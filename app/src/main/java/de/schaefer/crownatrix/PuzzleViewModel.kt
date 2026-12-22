@@ -208,8 +208,11 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         val game = s.game ?: return
         if (game.status != GameStatus.PLAYING) return
         if (s.hint == null) {
+            if (s.stats.tokens <= 0) return
             val hint = HintAnalyzer.nextHint(game) ?: return
-            _state.update { it.copy(hint = hint, hintStage = HintStage.HIGHLIGHT, hintsUsed = it.hintsUsed + 1) }
+            val stats = s.stats.spendToken()
+            statsStore.save(stats)
+            _state.update { it.copy(hint = hint, hintStage = HintStage.HIGHLIGHT, hintsUsed = it.hintsUsed + 1, stats = stats) }
             persist()
         } else {
             _state.update {
