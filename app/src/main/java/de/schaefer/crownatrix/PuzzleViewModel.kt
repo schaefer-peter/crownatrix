@@ -9,6 +9,8 @@ import de.schaefer.crownatrix.engine.GameSerializer
 import de.schaefer.crownatrix.engine.SavedGame
 import de.schaefer.crownatrix.engine.GameState
 import de.schaefer.crownatrix.engine.GameStatus
+import de.schaefer.crownatrix.engine.Hint
+import de.schaefer.crownatrix.engine.HintAnalyzer
 import de.schaefer.crownatrix.engine.Rules
 import de.schaefer.crownatrix.engine.Puzzle
 import de.schaefer.crownatrix.engine.PuzzleGenerator
@@ -25,6 +27,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Two-stage hint display: nothing, the highlighted unit, or the full explanation. */
+enum class HintStage { NONE, HIGHLIGHT, DETAIL }
+
 data class UiState(
     val size: Int = Puzzle.DEFAULT_SIZE,
     /** null while a puzzle is being generated. */
@@ -32,6 +37,11 @@ data class UiState(
     val seconds: Int = 0,
     val queenMode: Boolean = false,
     val settings: Settings = Settings(),
+    /** Hints used in the current game (fairness counter). */
+    val hintsUsed: Int = 0,
+    /** Hint currently shown, or null. */
+    val hint: Hint? = null,
+    val hintStage: HintStage = HintStage.NONE,
 )
 
 class PuzzleViewModel(application: Application) : AndroidViewModel(application) {
@@ -63,6 +73,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
                 seconds = restored.seconds,
                 queenMode = restored.queenMode,
                 settings = initialSettings.copy(boardSize = size),
+                hintsUsed = restored.hintsUsed,
             )
             if (restored.game.pending.isNotEmpty()) scheduleSettle()
             prefetch(size)
@@ -87,17 +98,17 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         updateSettings { copy(boardSize = size) }
         val ready = synchronized(prefetched) { prefetched.remove(size) }
         if (ready != null) {
-            _state.update { it.copy(size = size, game = GameState(Board(ready)), seconds = 0) }
+            _state.update { it.copy(size = size, game = GameState(Board(ready)), seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE) }
             persist()
             prefetch(size)
             return
         }
-        _state.update { it.copy(size = size, game = null, seconds = 0) }
+        _state.update { it.copy(size = size, game = null, seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE) }
         persist()
         generationJob = viewModelScope.launch(Dispatchers.Default) {
             val puzzle = generator.generate(size) { ensureActive() }
             _state.update {
-                if (id == generationId) it.copy(game = GameState(Board(puzzle)), seconds = 0) else it
+                if (id == generationId) it.copy(game = GameState(Board(puzzle)), seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE) else it
             }
             persist()
             prefetch(size)
@@ -124,7 +135,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         val s = _state.value
         val game = s.game
         if (game != null && game.status == GameStatus.PLAYING) {
-            gameStore.save(GameSerializer.serialize(SavedGame(game, s.seconds, s.queenMode)))
+            gameStore.save(GameSerializer.serialize(SavedGame(game, s.seconds, s.queenMode, s.hintsUsed)))
         } else {
             gameStore.clear()
         }
@@ -159,6 +170,25 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
 
     fun undo() = updateGame { it.undo(rules(), now()) }
 
+    /**
+     * Hint button. First press highlights the region, row, or column; a second press on the same
+     * board reveals the explanation and marks the affected cells. Any move clears the hint again.
+     */
+    fun requestHint() {
+        val s = _state.value
+        val game = s.game ?: return
+        if (game.status != GameStatus.PLAYING) return
+        if (s.hint == null) {
+            val hint = HintAnalyzer.nextHint(game) ?: return
+            _state.update { it.copy(hint = hint, hintStage = HintStage.HIGHLIGHT, hintsUsed = it.hintsUsed + 1) }
+            persist()
+        } else {
+            _state.update {
+                it.copy(hintStage = if (it.hintStage == HintStage.HIGHLIGHT) HintStage.DETAIL else HintStage.HIGHLIGHT)
+            }
+        }
+    }
+
     fun toggleQueenMode() {
         _state.update { it.copy(queenMode = !it.queenMode) }
         persist()
@@ -178,7 +208,15 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         val old = _state.value.game ?: return
         val new = transform(old)
         if (new === old) return
-        _state.update { it.copy(game = new) }
+        // A real move (new or changed history) clears the hint highlight; bookkeeping does not.
+        val moved = new.history !== old.history
+        _state.update {
+            it.copy(
+                game = new,
+                hint = if (moved) null else it.hint,
+                hintStage = if (moved) HintStage.NONE else it.hintStage,
+            )
+        }
         persist()
         new.eventSince(old)?.let { _events.trySend(it) }
         if ((new.pending.keys - old.pending.keys).isNotEmpty()) scheduleSettle()

@@ -1,7 +1,7 @@
 package de.schaefer.crownatrix.engine
 
 /** A running game plus UI-related values that should be preserved when resuming. */
-data class SavedGame(val game: GameState, val seconds: Int, val queenMode: Boolean)
+data class SavedGame(val game: GameState, val seconds: Int, val queenMode: Boolean, val hintsUsed: Int = 0)
 
 /**
  * Text serialization of a running game (pure Kotlin, versioned, without JSON dependency).
@@ -26,6 +26,7 @@ object GameSerializer {
             "hearts=${game.hearts}",
             "seconds=${saved.seconds}",
             "queenMode=${saved.queenMode}",
+            "hintsUsed=${saved.hintsUsed}",
             "history=${game.history.joinToString("|") { move -> move.changes.joinToString(";") { "${it.index}:${encode(it.previous)}" } }}",
             "charged=${game.charged.joinToString(",") { "${it.first}-${it.second}" }}",
             "pending=${game.pending.keys.joinToString(",") { "${it.first}-${it.second}" }}",
@@ -85,7 +86,9 @@ object GameSerializer {
         val pending = pairs(field("pending")).filter { it in conflicts && it !in charged }.associateWith { now }
 
         val game = GameState(board, hearts, history, GameStatus.PLAYING, charged, pending)
-        return SavedGame(game, field("seconds").toInt().coerceAtLeast(0), field("queenMode").toBooleanStrict())
+        // hintsUsed is optional so saves written before it existed still load.
+        val hintsUsed = fields["hintsUsed"]?.toInt()?.coerceAtLeast(0) ?: 0
+        return SavedGame(game, field("seconds").toInt().coerceAtLeast(0), field("queenMode").toBooleanStrict(), hintsUsed)
     }
 
     private fun encode(state: CellState) = when (state) {

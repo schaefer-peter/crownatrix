@@ -22,6 +22,7 @@ class BoardPalette(
     val queenOnError: Color,
     val error: Color,
     val highlight: Color,
+    val hint: Color,
 )
 
 /** Ten clearly distinguishable pastel colors with strong contrast to black lines and crowns. */
@@ -45,6 +46,7 @@ val LightBoardPalette = BoardPalette(
     queenOnError = Color.White,
     error = Color(0xFFE53935),
     highlight = Color(0xFFFFFFFF),
+    hint = Color(0xFF2962FF),
 )
 
 /** Muted, easy-on-the-eyes tones with light lines/crowns for strong contrast. */
@@ -68,4 +70,5 @@ val DarkBoardPalette = BoardPalette(
     queenOnError = Color.White,
     error = Color(0xFFFF5252),
     highlight = Color(0xFFFFE9A8),
+    hint = Color(0xFF8AB4F8),
 )

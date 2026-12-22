@@ -50,11 +50,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import de.schaefer.crownatrix.HintStage
 import de.schaefer.crownatrix.R
 import de.schaefer.crownatrix.ThemeMode
 import de.schaefer.crownatrix.UiState
 import de.schaefer.crownatrix.engine.GameState
 import de.schaefer.crownatrix.engine.GameStatus
+import de.schaefer.crownatrix.engine.Hint
+import de.schaefer.crownatrix.engine.HintAction
+import de.schaefer.crownatrix.engine.HintReason
+import de.schaefer.crownatrix.engine.HintTarget
+import de.schaefer.crownatrix.engine.HintUnit
 import de.schaefer.crownatrix.engine.Puzzle
 import de.schaefer.crownatrix.ui.theme.HeartRed
 import de.schaefer.crownatrix.ui.theme.HeartRedDark
@@ -66,6 +72,7 @@ interface GameActions {
     fun onLongPress(index: Int)
     fun onSwipe(indices: List<Int>)
     fun undo()
+    fun hint()
     fun toggleMode()
     fun newGame(size: Int)
     fun setTheme(mode: ThemeMode)
@@ -88,7 +95,8 @@ fun GameScreen(state: UiState, actions: GameActions, modifier: Modifier = Modifi
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
                 ) {
                     TopBar(state.size) { showSettings = true }
-                    Hud(state)
+                    Hud(state, actions)
+                    HintBanner(state)
                     ResultCard(state)
                     BottomBar(state, actions) { showNewGame = true }
                 }
@@ -96,7 +104,8 @@ fun GameScreen(state: UiState, actions: GameActions, modifier: Modifier = Modifi
         } else {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TopBar(state.size) { showSettings = true }
-                Hud(state)
+                Hud(state, actions)
+                HintBanner(state)
                 Box(Modifier.weight(1f).fillMaxWidth()) { BoardArea(state, actions) }
                 ResultCard(state)
                 BottomBar(state, actions) { showNewGame = true }
@@ -158,6 +167,7 @@ private fun BoardArea(state: UiState, actions: GameActions) {
                 enabled = game.status == GameStatus.PLAYING,
                 won = game.status == GameStatus.WON,
                 side = min(maxWidth, maxHeight),
+                hint = boardHint(state),
                 onTap = actions::onTap,
                 onLongPress = actions::onLongPress,
                 onSwipe = actions::onSwipe,
@@ -167,12 +177,42 @@ private fun BoardArea(state: UiState, actions: GameActions) {
 }
 
 @Composable
-private fun Hud(state: UiState) {
+private fun Hud(state: UiState, actions: GameActions) {
     val hearts = state.game?.hearts ?: GameState.MAX_HEARTS
+    val playing = state.game?.status == GameStatus.PLAYING
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Hearts(hearts)
         Spacer(Modifier.weight(1f))
+        FilledTonalButton(
+            onClick = actions::hint,
+            enabled = playing,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+        ) { Text(stringResource(R.string.hint_button), maxLines = 1) }
+        Spacer(Modifier.width(10.dp))
         Text(formatTime(state.seconds), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun HintBanner(state: UiState) {
+    val hint = state.hint ?: return
+    val text = when (state.hintStage) {
+        HintStage.HIGHLIGHT -> hintPrompt(hint)
+        HintStage.DETAIL -> hintExplanation(hint, state.size)
+        HintStage.NONE -> return
+    }
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("💡", fontSize = 18.sp)
+            Spacer(Modifier.width(10.dp))
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+        }
     }
 }
 
@@ -193,7 +233,8 @@ private fun Hearts(hearts: Int) {
 
 @Composable
 private fun ResultCard(state: UiState) {
-    val (title, text, container) = when (state.game?.status) {
+    val status = state.game?.status ?: return
+    val (title, text, container) = when (status) {
         GameStatus.WON -> Triple(
             stringResource(R.string.you_won),
             stringResource(R.string.you_won_time, formatTime(state.seconds)),
@@ -213,6 +254,14 @@ private fun ResultCard(state: UiState) {
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(text, style = MaterialTheme.typography.bodyMedium)
+            if (status == GameStatus.WON) {
+                Text(
+                    text = if (state.hintsUsed == 0) stringResource(R.string.solved_without_hints)
+                    else stringResource(R.string.hints_used, state.hintsUsed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -323,3 +372,84 @@ private fun boardLabel(size: Int): String {
 }
 
 private fun formatTime(seconds: Int) = "%02d:%02d".format(seconds / 60, seconds % 60)
+
+/** Stage-one banner text: which unit(s) to look at. */
+@Composable
+private fun hintPrompt(hint: Hint): String {
+    val kinds = hint.highlight.map { it.kind }.distinct()
+    val plural = hint.highlight.size > 1
+    return when {
+        kinds == listOf(HintTarget.REGION) ->
+            stringResource(if (plural) R.string.hint_prompt_regions else R.string.hint_prompt_region)
+        kinds == listOf(HintTarget.ROW) ->
+            stringResource(if (plural) R.string.hint_prompt_rows else R.string.hint_prompt_row)
+        kinds == listOf(HintTarget.COLUMN) ->
+            stringResource(if (plural) R.string.hint_prompt_columns else R.string.hint_prompt_column)
+        else -> stringResource(R.string.hint_prompt_generic)
+    }
+}
+
+/** Stage-two explanation: the reason (with the involved units and cells) plus the concrete action. */
+@Composable
+private fun hintExplanation(hint: Hint, size: Int): String {
+    val reason = when (hint.reason) {
+        HintReason.SINGLE_CANDIDATE -> stringResource(
+            R.string.hint_single,
+            unitList(hint.highlight),
+            cellLabel(hint.targetCells.first(), size),
+        )
+        HintReason.REGION_TO_LINE_ELIMINATION, HintReason.LINE_TO_REGION_ELIMINATION,
+        HintReason.PAIR_REGIONS_TO_LINES_ELIMINATION, HintReason.PAIR_LINES_TO_REGIONS_ELIMINATION -> stringResource(
+            R.string.hint_elim,
+            unitList(hint.highlight),
+            unitList(hint.affected),
+            cellList(hint.targetCells, size),
+        )
+        HintReason.SOLUTION_FALLBACK -> stringResource(
+            R.string.hint_fallback,
+            cellLabel(hint.targetCells.first(), size),
+        )
+    }
+    val action = when (hint.action) {
+        HintAction.PLACE_CROWN -> stringResource(R.string.hint_action_place)
+        HintAction.MARK_X -> stringResource(R.string.hint_action_mark)
+    }
+    return "$reason $action"
+}
+
+@Composable
+private fun unitLabel(unit: HintUnit): String = when (unit.kind) {
+    HintTarget.REGION -> stringResource(R.string.unit_region, unit.index + 1)
+    HintTarget.ROW -> stringResource(R.string.unit_row, unit.index + 1)
+    HintTarget.COLUMN -> stringResource(R.string.unit_column, unit.index + 1)
+}
+
+@Composable
+private fun unitList(units: List<HintUnit>): String = joinGerman(units.map { unitLabel(it) })
+
+@Composable
+private fun cellLabel(cell: Int, size: Int): String =
+    stringResource(R.string.cell_label, cell / size + 1, cell % size + 1)
+
+@Composable
+private fun cellList(cells: List<Int>, size: Int): String = cells.map { cellLabel(it, size) }.joinToString(", ")
+
+private fun joinGerman(parts: List<String>): String = when (parts.size) {
+    0 -> ""
+    1 -> parts[0]
+    2 -> "${parts[0]} und ${parts[1]}"
+    else -> parts.dropLast(1).joinToString(", ") + " und " + parts.last()
+}
+
+/** Maps the engine hint onto the board highlight for the current stage. */
+private fun boardHint(state: UiState): BoardHint? {
+    val hint = state.hint ?: return null
+    if (state.hintStage == HintStage.NONE) return null
+    val cells = if (state.hintStage == HintStage.DETAIL) hint.targetCells.toSet() else emptySet()
+    return BoardHint(
+        regions = hint.highlight.filter { it.kind == HintTarget.REGION }.map { it.index }.toSet(),
+        rows = hint.highlight.filter { it.kind == HintTarget.ROW }.map { it.index }.toSet(),
+        columns = hint.highlight.filter { it.kind == HintTarget.COLUMN }.map { it.index }.toSet(),
+        cells = cells,
+    )
+}

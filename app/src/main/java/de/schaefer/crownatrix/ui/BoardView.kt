@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -40,6 +41,14 @@ import kotlin.math.max
 
 private enum class GestureResult { TAP, DRAG, CANCEL }
 
+/** Regions, rows, and columns to highlight for a hint, plus the cells to emphasize in the detail stage. */
+data class BoardHint(
+    val regions: Set<Int> = emptySet(),
+    val rows: Set<Int> = emptySet(),
+    val columns: Set<Int> = emptySet(),
+    val cells: Set<Int> = emptySet(),
+)
+
 @Composable
 fun BoardView(
     board: Board,
@@ -51,6 +60,7 @@ fun BoardView(
     onLongPress: (Int) -> Unit,
     onSwipe: (List<Int>) -> Unit,
     modifier: Modifier = Modifier,
+    hint: BoardHint? = null,
 ) {
     val n = board.size
     val palette = LocalBoardPalette.current
@@ -84,6 +94,20 @@ fun BoardView(
         if (won) {
             wave.snapTo(0f)
             wave.animateTo(1f, tween(1100, easing = LinearEasing))
+        }
+    }
+
+    // Hint: pulse the highlighted unit only while a hint is active.
+    val hintPulse = remember(board.puzzle) { Animatable(1f) }
+    val hintActive = hint != null
+    LaunchedEffect(hintActive) {
+        if (hintActive) {
+            while (true) {
+                hintPulse.animateTo(0.4f, tween(650))
+                hintPulse.animateTo(1f, tween(650))
+            }
+        } else {
+            hintPulse.snapTo(1f)
         }
     }
 
@@ -149,11 +173,27 @@ fun BoardView(
     ) {
         val cell = size.width / n
         val puzzle = board.puzzle
+        val hintAlpha = hintPulse.value
+        val inHintUnit: ((Int) -> Boolean)? = hint?.let { h ->
+            if (h.regions.isEmpty() && h.rows.isEmpty() && h.columns.isEmpty()) {
+                null
+            } else {
+                { i: Int -> puzzle.regionAt(i) in h.regions || i / n in h.rows || i % n in h.columns }
+            }
+        }
 
         for (i in 0 until n * n) {
             val topLeft = Offset(i % n * cell, i / n * cell)
             drawRect(palette.regions[puzzle.regionAt(i) % palette.regions.size], topLeft, Size(cell, cell))
             if (i in errorCells) drawRect(palette.error.copy(alpha = 0.6f), topLeft, Size(cell, cell))
+        }
+
+        if (inHintUnit != null) {
+            for (i in 0 until n * n) {
+                if (inHintUnit(i)) {
+                    drawRect(palette.hint.copy(alpha = 0.16f * hintAlpha), Offset(i % n * cell, i / n * cell), Size(cell, cell))
+                }
+            }
         }
 
         for (k in 1 until n) {
@@ -171,6 +211,10 @@ fun BoardView(
         }
         drawRect(palette.line, Offset(thick / 2, thick / 2), Size(size.width - thick, size.height - thick), style = Stroke(thick))
 
+        if (inHintUnit != null) {
+            drawUnitBorder(cell, n, palette.hint.copy(alpha = hintAlpha), thick * 1.3f, inHintUnit)
+        }
+
         for (i in 0 until n * n) {
             val state = board[i]
             if (state == CellState.EMPTY) continue
@@ -187,6 +231,17 @@ fun BoardView(
                 )
                 CellState.EMPTY -> Unit
             }
+        }
+
+        for (i in hint?.cells.orEmpty()) {
+            val inset = cell * 0.06f
+            drawRoundRect(
+                color = palette.hint.copy(alpha = hintAlpha),
+                topLeft = Offset((i % n) * cell + inset, (i / n) * cell + inset),
+                size = Size(cell - 2 * inset, cell - 2 * inset),
+                cornerRadius = CornerRadius(cell * 0.16f),
+                style = Stroke(max(cell * 0.05f, minStroke)),
+            )
         }
 
         for (i in preview) {
@@ -215,6 +270,21 @@ fun BoardView(
 private fun DrawScope.drawCross(center: Offset, half: Float, stroke: Float, color: Color) {
     drawLine(color, center - Offset(half, half), center + Offset(half, half), stroke, StrokeCap.Round)
     drawLine(color, center - Offset(half, -half), center + Offset(half, -half), stroke, StrokeCap.Round)
+}
+
+/** Draws the outline around every cell of a highlighted region, row, or column. */
+private fun DrawScope.drawUnitBorder(cell: Float, n: Int, color: Color, width: Float, inUnit: (Int) -> Boolean) {
+    for (i in 0 until n * n) {
+        if (!inUnit(i)) continue
+        val r = i / n
+        val c = i % n
+        val x = c * cell
+        val y = r * cell
+        if (r == 0 || !inUnit(i - n)) drawLine(color, Offset(x, y), Offset(x + cell, y), width)
+        if (r == n - 1 || !inUnit(i + n)) drawLine(color, Offset(x, y + cell), Offset(x + cell, y + cell), width)
+        if (c == 0 || !inUnit(i - 1)) drawLine(color, Offset(x, y), Offset(x, y + cell), width)
+        if (c == n - 1 || !inUnit(i + 1)) drawLine(color, Offset(x + cell, y), Offset(x + cell, y + cell), width)
+    }
 }
 
 /** Crown with a thin outline so it stays legible on every region color. */

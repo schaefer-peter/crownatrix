@@ -10,9 +10,10 @@ The app is a native **Kotlin / Jetpack Compose** application with no network acc
 - **Lives system**: three hearts; rule conflicts are highlighted in red and cost a heart after a short grace period (1.5 s)
 - **Controls** via tap, double tap, long press, and swipe
 - **Undo** for entire moves (including automatically placed X marks), without refunding hearts
+- **Two-stage hints**: a hint button first highlights the relevant region, row, or column, then reveals the reasoning and marks the affected cells without playing the move; hints used are counted per game
 - **Puzzle prefetching** so "New Game" starts almost instantly
 - **Settings**: theme (System/Light/Dark), haptic feedback, automatic X, strict mode, and board size for new games
-- **Automatic saving** of the running game (board, hearts, move history, time, mode) in `SharedPreferences`
+- **Automatic saving** of the running game (board, hearts, move history, time, mode, hints used) in `SharedPreferences`
 - **Timer** that pauses while the app is not visible
 - **Portrait and landscape** layouts
 - **Haptic feedback** for game events (marking, crown, conflict, mistake, win, loss)
@@ -62,6 +63,7 @@ app/src/main/java/de/schaefer/crownatrix/
 │   ├── GameState.kt         Move logic, hearts, undo, conflict grace period, status
 │   ├── Generator.kt         Random puzzle generation with uniqueness repair
 │   ├── Solver.kt            Backtracking solver (bitmasks)
+│   ├── Hint.kt              Hint analyzer (single candidate, elimination, solution fallback)
 │   └── GameSerializer.kt    Versioned text serialization of the game state
 └── ui/
     ├── GameScreen.kt        Layout, HUD, dialogs, settings, rules
@@ -74,6 +76,17 @@ app/src/main/java/de/schaefer/crownatrix/
 1. A valid crown placement is rolled at random.
 2. `N` connected colored regions grow randomly around the crowns.
 3. The `Solver` checks that the solution is unique. If it is ambiguous, border cells of the alternative solution are moved into neighboring regions while preserving connectivity (up to 50 repair attempts, then a fresh attempt).
+
+### Hints
+
+The hint button is deliberately fair: it never plays the move for you. `HintAnalyzer` looks for the next followable step in this order:
+
+1. **Single candidate** – a region, row, or column has exactly one free, conflict-free cell left, so that cell must hold the crown.
+2. **Elimination** – all possible cells of a region lie in one row or column (or, conversely, all possible cells of a row or column lie in one region), so the remaining cells of that line (or region) can be crossed out.
+3. **Pair elimination** – two regions are both confined to the same two rows or columns (or, conversely, two rows or columns are both confined to the same two regions), so the remaining cells of those lines (or regions) can be crossed out.
+4. **Solution hint** – if no logical pattern applies, an unsolved cell from the unique solution is revealed. This is a spoiler, not a deduction, and the app says so explicitly.
+
+The button works in two stages: the first tap highlights the relevant regions, rows, or columns together with a short prompt; a second tap reveals the explanation (which names the units and the cells involved) and marks the affected cells. Any move clears the highlight again. The number of hints used is counted per game and shown on the win screen ("Without hints" or "Hints used: N").
 
 ### Persistence
 
@@ -103,4 +116,5 @@ The engine is covered by unit tests under `app/src/test/.../engine/`:
 - `GameStateTest` – moves, undo, hearts, grace period, strict/fair rules, win/loss
 - `GeneratorTest` – generated puzzles are valid and uniquely solvable
 - `SolverTest` – solution counting and uniqueness checks
+- `HintAnalyzerTest` – single-candidate, single- and pair-elimination, and fallback hints, plus a property test that hints never contradict the solution
 - `GameSerializerTest` – serialization/deserialization and rejection of invalid data

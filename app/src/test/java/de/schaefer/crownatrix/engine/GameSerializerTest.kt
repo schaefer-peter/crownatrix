@@ -27,11 +27,12 @@ class GameSerializerTest {
         val game = midGame()
         assertTrue(game.pending.isNotEmpty())
         val restored = GameSerializer.deserialize(
-            GameSerializer.serialize(SavedGame(game, 123, true)), now = 5000,
+            GameSerializer.serialize(SavedGame(game, 123, true, 4)), now = 5000,
         )!!
         val g = restored.game
         assertEquals(123, restored.seconds)
         assertTrue(restored.queenMode)
+        assertEquals(4, restored.hintsUsed)
         assertEquals(puzzle.regions, g.board.puzzle.regions)
         assertEquals(puzzle.solution, g.board.puzzle.solution)
         assertEquals(game.board.cells, g.board.cells)

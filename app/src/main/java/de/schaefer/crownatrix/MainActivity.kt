@@ -31,6 +31,7 @@ class MainActivity : ComponentActivity() {
         override fun onLongPress(index: Int) = viewModel.onCellLongPress(index)
         override fun onSwipe(indices: List<Int>) = viewModel.onCellsSwipe(indices)
         override fun undo() = viewModel.undo()
+        override fun hint() = viewModel.requestHint()
         override fun toggleMode() = viewModel.toggleQueenMode()
         override fun newGame(size: Int) = viewModel.newGame(size)
         override fun setTheme(mode: ThemeMode) = viewModel.updateSettings { copy(themeMode = mode) }
