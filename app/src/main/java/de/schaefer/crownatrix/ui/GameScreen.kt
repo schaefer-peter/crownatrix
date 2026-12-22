@@ -1,6 +1,7 @@
 package de.schaefer.crownatrix.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,9 +45,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -55,6 +58,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import de.schaefer.crownatrix.BuildConfig
 import de.schaefer.crownatrix.HintStage
 import de.schaefer.crownatrix.R
 import de.schaefer.crownatrix.ThemeMode
@@ -70,6 +74,7 @@ import de.schaefer.crownatrix.engine.Puzzle
 import de.schaefer.crownatrix.ui.theme.HeartRed
 import de.schaefer.crownatrix.ui.theme.HeartRedDark
 import de.schaefer.crownatrix.ui.theme.LocalBoardPalette
+import de.schaefer.crownatrix.ui.theme.LogoBackground
 import de.schaefer.crownatrix.ui.theme.DarkBoardPalette
 
 interface GameActions {
@@ -138,13 +143,32 @@ fun GameScreen(state: UiState, actions: GameActions, modifier: Modifier = Modifi
 @Composable
 private fun TopBar(size: Int, onSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(boardLabel(size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        AppLogo(Modifier.size(40.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(
+            boardLabel(size),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         IconButton(onClick = onSettings) {
             GearIcon(stringResource(R.string.settings))
         }
+    }
+}
+
+/** The app logo: the launcher-icon artwork on its dark tile. */
+@Composable
+private fun AppLogo(modifier: Modifier = Modifier) {
+    Box(
+        modifier.clip(RoundedCornerShape(11.dp)).background(LogoBackground),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_launcher_foreground),
+            contentDescription = stringResource(R.string.app_name),
+            modifier = Modifier.fillMaxSize().scale(1.3f),
+        )
     }
 }
 
@@ -383,6 +407,21 @@ private fun SettingsDialog(state: UiState, actions: GameActions, onDismiss: () -
                 HorizontalDivider()
                 Text(stringResource(R.string.how_to_play), style = MaterialTheme.typography.labelLarge)
                 Text(stringResource(R.string.rules), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Start)
+                HorizontalDivider()
+                Text(stringResource(R.string.about), style = MaterialTheme.typography.labelLarge)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppLogo(Modifier.size(40.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.app_tagline), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Text(
+                    stringResource(R.string.version, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },

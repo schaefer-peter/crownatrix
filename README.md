@@ -12,10 +12,11 @@ The app is a native **Kotlin / Jetpack Compose** application with no network acc
 - **Undo** for entire moves (including automatically placed X marks), without refunding hearts
 - **Two-stage hints**: a hint button first highlights the relevant region, row, or column, then reveals the reasoning and marks the affected cells without playing the move; hints used are counted per game
 - **Puzzle prefetching** so "New Game" starts almost instantly
-- **Settings**: theme (System/Light/Dark), haptic feedback, automatic X, strict mode, and board size for new games
+- **Settings**: theme (System/Light/Dark), haptic feedback, automatic X, strict mode, board size for new games, and an About section with the app version
 - **Automatic saving** of the running game (board, hearts, move history, time, mode, hints used) in `SharedPreferences`
 - **Timer** that pauses while the app is not visible
 - **Portrait and landscape** layouts
+- **English and German** interface that follows the system language
 - **Haptic feedback** for game events (marking, crown, conflict, mistake, win, loss)
 - **Win animation** as a diagonal wave of light across the board
 - **Region color bar** above the board showing every region color and which regions already hold a crown
