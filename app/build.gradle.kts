@@ -1,3 +1,5 @@
+import com.android.build.api.variant.impl.VariantOutputImpl
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -33,6 +35,15 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+}
+
+// Name the built APK after the app instead of the module, e.g. Crownatrix-debug.apk.
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            (output as? VariantOutputImpl)?.outputFileName?.set("Crownatrix-${variant.name}.apk")
+        }
     }
 }
 

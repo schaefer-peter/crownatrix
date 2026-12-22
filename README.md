@@ -109,6 +109,8 @@ Prerequisites: Android Studio with the Android SDK (API 37) and a JDK capable of
 
 Alternatively, open the project in Android Studio and start it via the run configuration on a device or emulator.
 
+Built APKs are named after the app (`Crownatrix-<variant>.apk`), so a debug build lands at `app/build/outputs/apk/debug/Crownatrix-debug.apk`.
+
 ## Tests
 
 The engine is covered by unit tests under `app/src/test/.../engine/`:
