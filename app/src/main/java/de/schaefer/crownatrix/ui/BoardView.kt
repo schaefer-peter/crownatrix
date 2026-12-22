@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -35,13 +36,24 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.schaefer.crownatrix.engine.Board
 import de.schaefer.crownatrix.engine.CellState
+import de.schaefer.crownatrix.ui.theme.Coral
+import de.schaefer.crownatrix.ui.theme.Gold
+import de.schaefer.crownatrix.ui.theme.Indigo
 import de.schaefer.crownatrix.ui.theme.LocalBoardPalette
+import de.schaefer.crownatrix.ui.theme.Sage
+import de.schaefer.crownatrix.ui.theme.Teal
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.sin
+import kotlin.random.Random
 
 private enum class GestureResult { TAP, DRAG, CANCEL }
+
+/** One piece of the win confetti, launched from the centre of the board. */
+private class Confetti(val angle: Float, val speed: Float, val size: Float, val color: Color, val spin: Float)
 
 /** Regions, rows, and columns to highlight for a hint, plus the cells to emphasize in the detail stage. */
 data class BoardHint(
@@ -96,6 +108,28 @@ fun BoardView(
         if (won) {
             wave.snapTo(0f)
             wave.animateTo(1f, tween(1100, easing = LinearEasing))
+        }
+    }
+
+    // Win: a burst of confetti from the centre.
+    val burst = remember(board.puzzle) { Animatable(0f) }
+    LaunchedEffect(won) {
+        if (won) {
+            burst.snapTo(0f)
+            burst.animateTo(1f, tween(1500))
+        }
+    }
+    val confetti = remember(board.puzzle, palette) {
+        val random = Random(7)
+        val colors = listOf(Gold, Teal, Indigo, Coral, Sage, palette.highlight)
+        List(30) {
+            Confetti(
+                angle = random.nextFloat() * 6.2831855f,
+                speed = 0.5f + random.nextFloat() * 0.9f,
+                size = 0.05f + random.nextFloat() * 0.06f,
+                color = colors[random.nextInt(colors.size)],
+                spin = (random.nextFloat() - 0.5f) * 8f,
+            )
         }
     }
 
@@ -264,6 +298,21 @@ fun BoardView(
                         palette.highlight.copy(alpha = 0.55f * (1 - d / 2.5f)),
                         Offset(i % n * cell, i / n * cell), Size(cell, cell),
                     )
+                }
+            }
+        }
+
+        val bt = burst.value
+        if (bt > 0f && bt < 1f) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val gravity = size.height * 1.4f
+            val fade = (1f - bt).coerceIn(0f, 1f)
+            for (piece in confetti) {
+                val x = center.x + cos(piece.angle) * piece.speed * size.width * bt
+                val y = center.y + sin(piece.angle) * piece.speed * size.height * 0.5f * bt + 0.5f * gravity * bt * bt
+                val side = cell * piece.size * (1f - 0.35f * bt)
+                rotate(degrees = piece.spin * bt * 90f, pivot = Offset(x, y)) {
+                    drawRect(piece.color.copy(alpha = fade), Offset(x - side / 2f, y - side / 2f), Size(side, side))
                 }
             }
         }

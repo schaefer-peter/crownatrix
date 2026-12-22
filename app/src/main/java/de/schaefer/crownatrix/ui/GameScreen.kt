@@ -1,6 +1,10 @@
 package de.schaefer.crownatrix.ui
 
 import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -364,52 +368,58 @@ private fun ResultCard(state: UiState) {
     val game = state.game ?: return
     val context = LocalContext.current
     val status = game.status
-    val (title, text, container) = when (status) {
-        GameStatus.WON -> Triple(
-            stringResource(R.string.you_won),
-            stringResource(R.string.you_won_time, formatTime(state.seconds)),
-            MaterialTheme.colorScheme.primaryContainer,
-        )
-        GameStatus.LOST -> Triple(
-            stringResource(R.string.game_over),
-            stringResource(R.string.game_over_text),
-            MaterialTheme.colorScheme.errorContainer,
-        )
-        else -> return
-    }
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = container)) {
-        Column(
-            Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(text, style = MaterialTheme.typography.bodyMedium)
-            if (status == GameStatus.WON) {
-                val stars = earnedStars(state.hintsUsed == 0, game.hearts == GameState.MAX_HEARTS)
-                Text(starString(stars), fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
-                Text(
-                    text = if (state.hintsUsed == 0) stringResource(R.string.solved_without_hints)
-                    else stringResource(R.string.hints_used, state.hintsUsed),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                for (achievement in state.newAchievements) {
+    val finished = status == GameStatus.WON || status == GameStatus.LOST
+    AnimatedVisibility(
+        visible = finished,
+        enter = fadeIn(tween(300)) + slideInVertically(tween(300)) { it / 4 },
+    ) {
+        val (title, text, container) = when (status) {
+            GameStatus.WON -> Triple(
+                stringResource(R.string.you_won),
+                stringResource(R.string.you_won_time, formatTime(state.seconds)),
+                MaterialTheme.colorScheme.primaryContainer,
+            )
+            GameStatus.LOST -> Triple(
+                stringResource(R.string.game_over),
+                stringResource(R.string.game_over_text),
+                MaterialTheme.colorScheme.errorContainer,
+            )
+            else -> Triple("", "", MaterialTheme.colorScheme.surface)
+        }
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = container)) {
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(text, style = MaterialTheme.typography.bodyMedium)
+                if (status == GameStatus.WON) {
+                    val stars = earnedStars(state.hintsUsed == 0, game.hearts == GameState.MAX_HEARTS)
+                    Text(starString(stars), fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
                     Text(
-                        "🏆 " + achievementTitle(achievement),
+                        text = if (state.hintsUsed == 0) stringResource(R.string.solved_without_hints)
+                        else stringResource(R.string.hints_used, state.hintsUsed),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-                val shareLabel = stringResource(R.string.share)
-                val shareText = shareResult(state, game)
-                TextButton(onClick = {
-                    val intent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, shareText)
+                    for (achievement in state.newAchievements) {
+                        Text(
+                            "🏆 " + achievementTitle(achievement),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                    context.startActivity(Intent.createChooser(intent, shareLabel))
-                }) {
-                    Text(shareLabel)
+                    val shareLabel = stringResource(R.string.share)
+                    val shareText = shareResult(state, game)
+                    TextButton(onClick = {
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, shareText)
+                        }
+                        context.startActivity(Intent.createChooser(intent, shareLabel))
+                    }) {
+                        Text(shareLabel)
+                    }
                 }
             }
         }
