@@ -1,0 +1,28 @@
+package de.schaefer.crownatrix
+
+import java.util.Calendar
+
+/**
+ * Local calendar-day helpers. A "day key" is an `yyyyMMdd` integer, so days can be compared and
+ * stored easily without java.time (minSdk 24).
+ */
+object DayKey {
+    fun today(): Int = key(Calendar.getInstance())
+
+    fun yesterday(): Int = key(Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) })
+
+    /** The [count] most recent day keys, newest first (index 0 is today). */
+    fun recent(count: Int): List<Int> {
+        val cal = Calendar.getInstance()
+        return (0 until count).map {
+            val day = key(cal)
+            cal.add(Calendar.DAY_OF_YEAR, -1)
+            day
+        }
+    }
+
+    fun label(day: Int): String = "%04d-%02d-%02d".format(day / 10000, day / 100 % 100, day % 100)
+
+    private fun key(cal: Calendar): Int =
+        cal.get(Calendar.YEAR) * 10000 + (cal.get(Calendar.MONTH) + 1) * 100 + cal.get(Calendar.DAY_OF_MONTH)
+}

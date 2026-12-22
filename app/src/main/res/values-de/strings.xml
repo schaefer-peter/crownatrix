@@ -56,4 +56,14 @@
     <string name="cell_label">Z%1$d/S%2$d</string>
     <string name="solved_without_hints">Ohne Tipps gelöst</string>
     <string name="hints_used">Tipps genutzt: %1$d</string>
+    <string name="stats">Statistik</string>
+    <string name="streak_title">Tages-Streak</string>
+    <string name="streak_value">%1$d Tage in Folge (Rekord: %2$d)</string>
+    <string name="stats_best">Beste %1$s</string>
+    <string name="stats_none">–</string>
+    <string name="stats_solved">%1$d gelöst</string>
+    <string name="stats_total">Gesamt: %1$d gelöst, %2$d verloren</string>
+    <string name="daily_game">Tägliches Rätsel</string>
+    <string name="daily_solved_today">Heute gelöst ✓</string>
+    <string name="daily_not_solved">Heute noch offen</string>
 </resources>

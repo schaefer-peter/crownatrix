@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.schaefer.crownatrix.engine.Board
+import de.schaefer.crownatrix.engine.DailyPuzzle
 import de.schaefer.crownatrix.engine.GameEvent
 import de.schaefer.crownatrix.engine.GameSerializer
 import de.schaefer.crownatrix.engine.SavedGame
@@ -42,14 +43,20 @@ data class UiState(
     /** Hint currently shown, or null. */
     val hint: Hint? = null,
     val hintStage: HintStage = HintStage.NONE,
+    /** True while the current game is the shared daily puzzle. */
+    val daily: Boolean = false,
+    val stats: Stats = Stats(),
 )
 
 class PuzzleViewModel(application: Application) : AndroidViewModel(application) {
     private val store = SettingsStore(application)
     private val gameStore = GameStore(application)
+    private val statsStore = StatsStore(application)
     private val generator = PuzzleGenerator()
     private val initialSettings = store.load()
-    private val _state = MutableStateFlow(UiState(size = initialSettings.boardSize, settings = initialSettings))
+    private val _state = MutableStateFlow(
+        UiState(size = initialSettings.boardSize, settings = initialSettings, stats = statsStore.load()),
+    )
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     private val _events = Channel<GameEvent>(Channel.BUFFERED)
@@ -74,6 +81,8 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
                 queenMode = restored.queenMode,
                 settings = initialSettings.copy(boardSize = size),
                 hintsUsed = restored.hintsUsed,
+                daily = restored.daily,
+                stats = _state.value.stats,
             )
             if (restored.game.pending.isNotEmpty()) scheduleSettle()
             prefetch(size)
@@ -98,20 +107,38 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         updateSettings { copy(boardSize = size) }
         val ready = synchronized(prefetched) { prefetched.remove(size) }
         if (ready != null) {
-            _state.update { it.copy(size = size, game = GameState(Board(ready)), seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE) }
+            _state.update { it.copy(size = size, game = GameState(Board(ready)), seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, daily = false) }
             persist()
             prefetch(size)
             return
         }
-        _state.update { it.copy(size = size, game = null, seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE) }
+        _state.update { it.copy(size = size, game = null, seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, daily = false) }
         persist()
         generationJob = viewModelScope.launch(Dispatchers.Default) {
             val puzzle = generator.generate(size) { ensureActive() }
             _state.update {
-                if (id == generationId) it.copy(game = GameState(Board(puzzle)), seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE) else it
+                if (id == generationId) it.copy(game = GameState(Board(puzzle)), seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, daily = false) else it
             }
             persist()
             prefetch(size)
+        }
+    }
+
+    /** Starts the shared daily puzzle: same board for everyone, seeded by the calendar day. */
+    fun newDaily() {
+        generationJob?.cancel()
+        val id = ++generationId
+        val day = DayKey.today()
+        _state.update {
+            it.copy(size = DailyPuzzle.SIZE, game = null, seconds = 0, hintsUsed = 0, hint = null, hintStage = HintStage.NONE, daily = true)
+        }
+        persist()
+        generationJob = viewModelScope.launch(Dispatchers.Default) {
+            val puzzle = DailyPuzzle.puzzle(day)
+            _state.update {
+                if (id == generationId) it.copy(game = GameState(Board(puzzle)), seconds = 0, daily = true) else it
+            }
+            persist()
         }
     }
 
@@ -135,7 +162,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         val s = _state.value
         val game = s.game
         if (game != null && game.status == GameStatus.PLAYING) {
-            gameStore.save(GameSerializer.serialize(SavedGame(game, s.seconds, s.queenMode, s.hintsUsed)))
+            gameStore.save(GameSerializer.serialize(SavedGame(game, s.seconds, s.queenMode, s.hintsUsed, s.daily)))
         } else {
             gameStore.clear()
         }
@@ -205,7 +232,8 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
     private fun now() = System.nanoTime() / 1_000_000
 
     private fun updateGame(transform: (GameState) -> GameState) {
-        val old = _state.value.game ?: return
+        val s = _state.value
+        val old = s.game ?: return
         val new = transform(old)
         if (new === old) return
         // A real move (new or changed history) clears the hint highlight; bookkeeping does not.
@@ -220,6 +248,21 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         persist()
         new.eventSince(old)?.let { _events.trySend(it) }
         if ((new.pending.keys - old.pending.keys).isNotEmpty()) scheduleSettle()
+        if (old.status == GameStatus.PLAYING && new.status != GameStatus.PLAYING) {
+            recordOutcome(new, s.seconds, s.hintsUsed, s.daily)
+        }
+    }
+
+    /** Updates the local statistics once a game has finished. */
+    private fun recordOutcome(game: GameState, seconds: Int, hintsUsed: Int, daily: Boolean) {
+        val stats = _state.value.stats
+        val updated = if (game.status == GameStatus.WON) {
+            stats.recordWin(game.board.size, seconds, hintsUsed == 0, daily, DayKey.today(), DayKey.yesterday())
+        } else {
+            stats.recordLoss(game.board.size)
+        }
+        statsStore.save(updated)
+        _state.update { it.copy(stats = updated) }
     }
 
     /** After the grace period, new conflicts that still exist cost a heart. */
