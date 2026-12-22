@@ -10,6 +10,7 @@
     <string name="game_over_text">Alle drei Herzen verloren.</string>
     <string name="generating">Rätsel wird erstellt…</string>
     <string name="hearts_description">Verbleibende Leben: %1$d von %2$d</string>
+    <string name="color_bar_description">Regionen mit Krone: %1$d von %2$d</string>
     <string name="settings">Einstellungen</string>
     <string name="close">Schließen</string>
     <string name="cancel">Abbrechen</string>

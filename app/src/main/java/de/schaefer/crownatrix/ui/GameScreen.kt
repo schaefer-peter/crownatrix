@@ -1,6 +1,8 @@
 package de.schaefer.crownatrix.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,10 +14,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -39,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -89,7 +94,13 @@ fun GameScreen(state: UiState, actions: GameActions, modifier: Modifier = Modifi
     BoxWithConstraints(modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 4.dp)) {
         if (maxWidth > maxHeight) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Box(Modifier.weight(1f).fillMaxHeight()) { BoardArea(state, actions) }
+                Column(
+                    Modifier.weight(1f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ColorBar(state)
+                    Box(Modifier.weight(1f).fillMaxWidth()) { BoardArea(state, actions) }
+                }
                 Column(
                     Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
@@ -106,6 +117,7 @@ fun GameScreen(state: UiState, actions: GameActions, modifier: Modifier = Modifi
                 TopBar(state.size) { showSettings = true }
                 Hud(state, actions)
                 HintBanner(state)
+                ColorBar(state)
                 Box(Modifier.weight(1f).fillMaxWidth()) { BoardArea(state, actions) }
                 ResultCard(state)
                 BottomBar(state, actions) { showNewGame = true }
@@ -212,6 +224,38 @@ private fun HintBanner(state: UiState) {
             Text("💡", fontSize = 18.sp)
             Spacer(Modifier.width(10.dp))
             Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+        }
+    }
+}
+
+/** A strip of every region color; crowned regions are solid with a check, open regions are faded. */
+@Composable
+private fun ColorBar(state: UiState) {
+    val game = state.game ?: return
+    val puzzle = game.board.puzzle
+    val palette = LocalBoardPalette.current
+    val crowned = game.board.queens.map { puzzle.regionAt(it) }.toSet()
+    val description = stringResource(R.string.color_bar_description, crowned.size, puzzle.size)
+    Row(
+        Modifier.fillMaxWidth().semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (region in 0 until puzzle.size) {
+            val done = region in crowned
+            val color = palette.regions[region % palette.regions.size]
+            val shape = RoundedCornerShape(6.dp)
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(26.dp)
+                    .clip(shape)
+                    .background(color.copy(alpha = if (done) 1f else 0.4f))
+                    .border(1.dp, palette.line.copy(alpha = 0.35f), shape),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (done) Text("✓", color = palette.queen, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

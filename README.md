@@ -18,6 +18,7 @@ The app is a native **Kotlin / Jetpack Compose** application with no network acc
 - **Portrait and landscape** layouts
 - **Haptic feedback** for game events (marking, crown, conflict, mistake, win, loss)
 - **Win animation** as a diagonal wave of light across the board
+- **Region color bar** above the board showing every region color and which regions already hold a crown
 
 ## Rules
 
