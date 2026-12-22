@@ -22,6 +22,8 @@ data class Stats(
     val totalLost: Int = 0,
     val totalStars: Int = 0,
     val perfectSolved: Int = 0,
+    /** Hint tokens: earned by winning, spent on hints. */
+    val tokens: Int = 0,
     val currentStreak: Int = 0,
     val bestStreak: Int = 0,
     val lastDailyDay: Int = 0,
@@ -55,6 +57,7 @@ data class Stats(
             totalSolved = totalSolved + 1,
             totalStars = totalStars + earnedStars(noHints, perfect),
             perfectSolved = perfectSolved + if (perfect) 1 else 0,
+            tokens = (tokens + 1 + if (noHints) 1 else 0).coerceAtMost(MAX_TOKENS),
             bySize = bySize + (size to updated),
             currentStreak = streak,
             bestStreak = maxOf(bestStreak, streak),
@@ -66,6 +69,14 @@ data class Stats(
     fun recordLoss(size: Int): Stats {
         val s = size(size)
         return copy(totalLost = totalLost + 1, bySize = bySize + (size to s.copy(lost = s.lost + 1)))
+    }
+
+    /** Spends one hint token (never below zero). */
+    fun spendToken(): Stats = copy(tokens = (tokens - 1).coerceAtLeast(0))
+
+    companion object {
+        const val MAX_TOKENS = 9
+        const val START_TOKENS = 3
     }
 }
 
@@ -87,6 +98,7 @@ class StatsStore(context: Context) {
             totalLost = prefs.getInt("total_lost", 0),
             totalStars = prefs.getInt("total_stars", 0),
             perfectSolved = prefs.getInt("perfect_solved", 0),
+            tokens = prefs.getInt("tokens", Stats.START_TOKENS),
             currentStreak = prefs.getInt("streak_current", 0),
             bestStreak = prefs.getInt("streak_best", 0),
             lastDailyDay = prefs.getInt("last_daily", 0),
@@ -102,6 +114,7 @@ class StatsStore(context: Context) {
             putInt("total_lost", stats.totalLost)
             putInt("total_stars", stats.totalStars)
             putInt("perfect_solved", stats.perfectSolved)
+            putInt("tokens", stats.tokens)
             putInt("streak_current", stats.currentStreak)
             putInt("streak_best", stats.bestStreak)
             putInt("last_daily", stats.lastDailyDay)

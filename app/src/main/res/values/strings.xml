@@ -68,6 +68,7 @@
     <string name="daily_not_solved">Not solved yet today</string>
     <string name="achievements">Achievements</string>
     <string name="stats_stars">Stars: %1$d</string>
+    <string name="stats_tokens">Hint tokens: %1$d</string>
     <string name="achievement_first_win_title">First crown</string>
     <string name="achievement_first_win_desc">Solve your first puzzle.</string>
     <string name="achievement_daily_first_title">Daily solved</string>

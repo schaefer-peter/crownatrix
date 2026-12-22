@@ -68,6 +68,7 @@
     <string name="daily_not_solved">Heute noch offen</string>
     <string name="achievements">Erfolge</string>
     <string name="stats_stars">Sterne: %1$d</string>
+    <string name="stats_tokens">Tipp-Münzen: %1$d</string>
     <string name="achievement_first_win_title">Erste Krone</string>
     <string name="achievement_first_win_desc">Löse dein erstes Rätsel.</string>
     <string name="achievement_daily_first_title">Tagesrätsel</string>

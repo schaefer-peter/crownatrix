@@ -2,15 +2,21 @@ package de.schaefer.crownatrix.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Indigo40 = Color(0xFF3F51B5)
-val Indigo80 = Color(0xFFB6C1FF)
-val Slate40 = Color(0xFF545F71)
-val Slate80 = Color(0xFFBDC7DC)
-val Amber40 = Color(0xFF8A5100)
-val Amber80 = Color(0xFFFFB86B)
+// Brand palette, derived from the app icon.
+val Teal = Color(0xFF2EC4B6)
+val TealDeep = Color(0xFF12968A)
+val Indigo = Color(0xFF6366F1)
+val IndigoDeep = Color(0xFF5B5BE0)
+val Gold = Color(0xFFF5C542)
+val GoldDeep = Color(0xFF9A7B00)
+val Coral = Color(0xFFF4978E)
+val Sage = Color(0xFFA3B899)
+val Navy = Color(0xFF1A202C)
+val NavyDeep = Color(0xFF12161E)
+val Cream = Color(0xFFF6F4EF)
 
-val HeartRed = Color(0xFFD32F2F)
-val HeartRedDark = Color(0xFFEF6B6B)
+val HeartRed = Color(0xFFE0413A)
+val HeartRedDark = Color(0xFFFF6B5E)
 
 /** Background of the app logo tile (matches the launcher icon background). */
 val LogoBackground = Color(0xFF1A202C)
@@ -22,56 +28,59 @@ class BoardPalette(
     val innerLine: Color,
     val mark: Color,
     val queen: Color,
+    val queenOutline: Color,
     val queenOnError: Color,
     val error: Color,
     val highlight: Color,
     val hint: Color,
 )
 
-/** Ten clearly distinguishable pastel colors with strong contrast to black lines and crowns. */
+/** Ten harmonious pastels; a dark line and a gold crown keep everything readable. */
 val LightBoardPalette = BoardPalette(
     regions = listOf(
-        Color(0xFFFFB74D), // orange
-        Color(0xFF81C784), // green
-        Color(0xFF64B5F6), // blue
-        Color(0xFFF06292), // pink
-        Color(0xFFFFF176), // yellow
-        Color(0xFFBA68C8), // purple
-        Color(0xFF4DD0E1), // teal
-        Color(0xFFE57373), // red
-        Color(0xFFBCAAA4), // brown/beige
-        Color(0xFFCFD8DC), // grau
+        Color(0xFF9FD8D2), // teal
+        Color(0xFFB3B4F0), // indigo
+        Color(0xFFF6B3AB), // coral
+        Color(0xFFBFD6B2), // sage
+        Color(0xFFF2DA96), // gold
+        Color(0xFFD6BEE9), // lavender
+        Color(0xFFA9CDEB), // sky
+        Color(0xFFF2C6D9), // pink
+        Color(0xFFDCC9B0), // sand
+        Color(0xFFC9CED6), // grey
     ),
-    line = Color(0xFF111111),
-    innerLine = Color(0x73111111),
-    mark = Color(0xFF111111),
-    queen = Color(0xFF111111),
+    line = Color(0xFF23272E),
+    innerLine = Color(0x4023272E),
+    mark = Color(0xFF23272E),
+    queen = Color(0xFFD99A00),
+    queenOutline = Color(0xFF3A2E00),
     queenOnError = Color.White,
-    error = Color(0xFFE53935),
+    error = Color(0xFFE5533D),
     highlight = Color(0xFFFFFFFF),
-    hint = Color(0xFF2962FF),
+    hint = Color(0xFF3F6BF0),
 )
 
-/** Muted, easy-on-the-eyes tones with light lines/crowns for strong contrast. */
+/** Muted, easy-on-the-eyes tones with light lines for strong contrast. */
 val DarkBoardPalette = BoardPalette(
     regions = listOf(
-        Color(0xFFA0662A), // orange
-        Color(0xFF3C8A48), // green
-        Color(0xFF3A63A0), // blue
-        Color(0xFF9A3F66), // pink
-        Color(0xFF8F8530), // yellow
-        Color(0xFF6A44A0), // purple
-        Color(0xFF2F8585), // teal
-        Color(0xFF9A3C38), // red
-        Color(0xFF6B5A50), // brown
-        Color(0xFF5F6670), // grau
+        Color(0xFF2E7D75), // teal
+        Color(0xFF565AA0), // indigo
+        Color(0xFF97594F), // coral
+        Color(0xFF5E7A4F), // sage
+        Color(0xFF8A7A2B), // gold
+        Color(0xFF6B5388), // lavender
+        Color(0xFF3D6787), // sky
+        Color(0xFF8A5568), // pink
+        Color(0xFF6E5C45), // sand
+        Color(0xFF565B62), // grey
     ),
     line = Color(0xFFF2EEE4),
     innerLine = Color(0x66F2EEE4),
     mark = Color(0xFFF2EEE4),
-    queen = Color(0xFFFFE9A8),
+    queen = Color(0xFFF5C542),
+    queenOutline = Color(0xFF3A2E00),
     queenOnError = Color.White,
-    error = Color(0xFFFF5252),
-    highlight = Color(0xFFFFE9A8),
+    error = Color(0xFFFF6B5E),
+    highlight = Color(0xFFF5C542),
     hint = Color(0xFF8AB4F8),
 )
