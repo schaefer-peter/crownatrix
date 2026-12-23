@@ -4,6 +4,23 @@ An Android app in the style of the **Queens** puzzle: on a color-coded board, cr
 
 The app is a native **Kotlin / Jetpack Compose** application with no network access. Puzzles are generated locally on the device, and the current game is preserved when the app is closed.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/gameplay.png" width="200" alt="Gameplay"></td>
+    <td><img src="docs/screenshots/new-game.png" width="200" alt="New game dialog"></td>
+    <td><img src="docs/screenshots/settings.png" width="200" alt="Settings"></td>
+    <td><img src="docs/screenshots/statistics.png" width="200" alt="Statistics"></td>
+  </tr>
+  <tr>
+    <td align="center">Gameplay</td>
+    <td align="center">New game</td>
+    <td align="center">Settings</td>
+    <td align="center">Statistics</td>
+  </tr>
+</table>
+
 ## Features
 
 - **Puzzle generator** with a unique solution for board sizes from 6×6 to 10×10 (default: 8×8)
@@ -48,8 +65,8 @@ The app is a native **Kotlin / Jetpack Compose** application with no network acc
 
 ### Modes and options
 
-- **Fair mode (default):** A new rule conflict costs a heart only after the 1.5-second grace period — moving the crown or undoing the move in time costs nothing. Hearts already lost are never refunded. At most one heart is lost per move.
-- **Strict mode:** Any crown that is not part of the solution immediately costs a heart; such crowns are also highlighted in red.
+- **Strict mode (default):** Any crown that is not part of the solution immediately costs a heart; such crowns are also highlighted in red.
+- **Fair mode:** A new rule conflict costs a heart only after the 1.5-second grace period — moving the crown or undoing the move in time costs nothing. Hearts already lost are never refunded. At most one heart is lost per move.
 - **Automatic X:** When a crown is placed without a conflict, its row, column, region, and the eight neighboring cells are automatically marked with X.
 
 ## Technical overview
