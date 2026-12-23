@@ -57,6 +57,27 @@ private enum class GestureResult { TAP, DRAG, CANCEL }
 /** One piece of the win confetti, launched from the centre of the board. */
 private class Confetti(val angle: Float, val speed: Float, val size: Float, val color: Color, val spin: Float)
 
+/**
+ * Cells swept along one row or column from the start cell to the end cell, ordered from the start
+ * cell outwards. The first element is therefore always the cell the gesture started on, which
+ * decides whether the swipe marks, clears, or toggles.
+ */
+internal fun lineCells(
+    n: Int,
+    startRow: Int,
+    startCol: Int,
+    endRow: Int,
+    endCol: Int,
+    horizontal: Boolean,
+): List<Int> =
+    if (horizontal) {
+        if (endCol >= startCol) (startCol..endCol).map { startRow * n + it }
+        else (startCol downTo endCol).map { startRow * n + it }
+    } else {
+        if (endRow >= startRow) (startRow..endRow).map { it * n + startCol }
+        else (startRow downTo endRow).map { it * n + startCol }
+    }
+
 /** Regions, rows, and columns to highlight for a hint, plus the cells to emphasize in the detail stage. */
 data class BoardHint(
     val regions: Set<Int> = emptySet(),
@@ -202,31 +223,31 @@ fun BoardView(
                             var lastPos = down.position
                             val touched = linkedSetOf(startCell)
                             var swept = emptyList<Int>()
+                            fun sweepTo(position: Offset): List<Int> = when (horizontal) {
+                                true -> lineCells(n, startRow, startCol, startRow, clamp(position.x), true)
+                                false -> lineCells(n, startRow, startCol, clamp(position.y), startCol, false)
+                                null -> swept
+                            }
                             while (true) {
                                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                if (change.changedToUp()) { change.consume(); break }
+                                // Read changedToUp() before consuming: it reports false once consumed.
+                                val up = change.changedToUp()
                                 change.consume()
-                                swept = if (brush) {
+                                if (brush) {
                                     addPath(lastPos, change.position) { touched += it }
                                     lastPos = change.position
-                                    touched.toList()
+                                    swept = touched.toList()
+                                    preview = swept
                                 } else {
                                     val dx = abs(change.position.x - down.position.x)
                                     val dy = abs(change.position.y - down.position.y)
                                     if (horizontal == null && (dx > slop || dy > slop)) horizontal = dx >= dy
-                                    when (horizontal) {
-                                        true -> {
-                                            val c = clamp(change.position.x)
-                                            (minOf(startCol, c)..maxOf(startCol, c)).map { startRow * n + it }
-                                        }
-                                        false -> {
-                                            val r = clamp(change.position.y)
-                                            (minOf(startRow, r)..maxOf(startRow, r)).map { it * n + startCol }
-                                        }
-                                        null -> continue
+                                    if (horizontal != null) {
+                                        swept = sweepTo(change.position)
+                                        preview = swept
                                     }
                                 }
-                                preview = swept
+                                if (up) break
                             }
                             preview = emptyList()
                             if (brush || swept.size > 1) onSwipe(swept)
