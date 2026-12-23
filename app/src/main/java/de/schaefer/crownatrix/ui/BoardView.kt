@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -46,6 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
 import kotlin.random.Random
@@ -77,6 +79,8 @@ fun BoardView(
     hint: BoardHint? = null,
 ) {
     val n = board.size
+    // pointerInput is keyed only on (n, enabled), so read the latest board through this state.
+    val currentBoard by rememberUpdatedState(board)
     val palette = LocalBoardPalette.current
     val density = LocalDensity.current
     val thin = with(density) { 1.dp.toPx() }
@@ -155,6 +159,16 @@ fun BoardView(
                 if (!enabled) return@pointerInput
                 val cellPx = size.width / n.toFloat()
                 fun clamp(v: Float) = (v / cellPx).toInt().coerceIn(0, n - 1)
+                // Adds every cell along the segment from [from] to [to], so fast strokes skip none.
+                fun addPath(from: Offset, to: Offset, add: (Int) -> Unit) {
+                    val dx = to.x - from.x
+                    val dy = to.y - from.y
+                    val steps = max(1, (hypot(dx, dy) / (cellPx * 0.4f)).toInt())
+                    for (s in 1..steps) {
+                        val t = s.toFloat() / steps
+                        add(clamp(from.y + dy * t) * n + clamp(from.x + dx * t))
+                    }
+                }
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     val startRow = clamp(down.position.y)
@@ -183,8 +197,9 @@ fun BoardView(
                         GestureResult.DRAG -> {
                             // Starting on a crown: free brush that toggles every touched cell.
                             // Otherwise: lock the axis and sweep a whole row or column.
-                            val brush = board[startCell] == CellState.QUEEN
+                            val brush = currentBoard[startCell] == CellState.QUEEN
                             var horizontal: Boolean? = null
+                            var lastPos = down.position
                             val touched = linkedSetOf(startCell)
                             var swept = emptyList<Int>()
                             while (true) {
@@ -192,7 +207,8 @@ fun BoardView(
                                 if (change.changedToUp()) { change.consume(); break }
                                 change.consume()
                                 swept = if (brush) {
-                                    touched += clamp(change.position.y) * n + clamp(change.position.x)
+                                    addPath(lastPos, change.position) { touched += it }
+                                    lastPos = change.position
                                     touched.toList()
                                 } else {
                                     val dx = abs(change.position.x - down.position.x)
