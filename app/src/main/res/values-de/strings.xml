@@ -50,6 +50,7 @@
     <string name="hint_fallback">Kein einfaches Muster gefunden. %1$s gehört zur Lösung – das ist ein Lösungshinweis, keine Herleitung.</string>
     <string name="hint_action_place">Setze dort eine Krone.</string>
     <string name="hint_action_mark">Markiere diese Felder mit X.</string>
+    <string name="list_last">%1$s und %2$s</string>
     <string name="hint_action_remove_crown">Entferne die Krone.</string>
     <string name="hint_action_remove_crowns">Entferne die Kronen.</string>
     <string name="hint_action_remove_mark">Entferne das X.</string>

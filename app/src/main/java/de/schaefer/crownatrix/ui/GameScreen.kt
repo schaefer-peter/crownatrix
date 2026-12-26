@@ -89,6 +89,7 @@ import de.schaefer.crownatrix.engine.GameState
 import de.schaefer.crownatrix.engine.GameStatus
 import de.schaefer.crownatrix.engine.Hint
 import de.schaefer.crownatrix.engine.HintAction
+import de.schaefer.crownatrix.engine.HintAnalyzer
 import de.schaefer.crownatrix.engine.HintReason
 import de.schaefer.crownatrix.engine.HintTarget
 import de.schaefer.crownatrix.engine.HintUnit
@@ -296,6 +297,7 @@ private fun BoardArea(state: UiState, actions: GameActions) {
 private fun Hud(state: UiState, actions: GameActions) {
     val hearts = state.game?.hearts ?: GameState.MAX_HEARTS
     val playing = state.game?.status == GameStatus.PLAYING
+    val hintAvailable = state.stats.tokens > 0 || state.game?.let { HintAnalyzer.nextHint(it)?.isFree } == true
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Hearts(hearts)
         Spacer(Modifier.weight(1f))
@@ -309,7 +311,7 @@ private fun Hud(state: UiState, actions: GameActions) {
         ) {
             FilledTonalButton(
                 onClick = actions::hint,
-                enabled = playing && state.stats.tokens > 0,
+                enabled = playing && hintAvailable,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             ) { Text(stringResource(R.string.hint_button), maxLines = 1) }
         }
@@ -908,7 +910,10 @@ private fun hintExplanation(hint: Hint, size: Int): String {
             cellLabel(hint.targetCells.first(), size),
         )
         HintReason.REGION_TO_LINE_ELIMINATION, HintReason.LINE_TO_REGION_ELIMINATION,
-        HintReason.PAIR_REGIONS_TO_LINES_ELIMINATION, HintReason.PAIR_LINES_TO_REGIONS_ELIMINATION -> stringResource(
+        HintReason.PAIR_REGIONS_TO_LINES_ELIMINATION, HintReason.PAIR_LINES_TO_REGIONS_ELIMINATION,
+        HintReason.PAIR_LINES_TO_LINES_ELIMINATION,
+        HintReason.TRIPLE_REGIONS_TO_LINES_ELIMINATION, HintReason.TRIPLE_LINES_TO_REGIONS_ELIMINATION,
+        HintReason.TRIPLE_LINES_TO_LINES_ELIMINATION -> stringResource(
             R.string.hint_elim,
             unitList(hint.highlight),
             unitList(hint.affected),
@@ -953,7 +958,7 @@ private fun unitLabel(unit: HintUnit): String = when (unit.kind) {
 }
 
 @Composable
-private fun unitList(units: List<HintUnit>): String = joinGerman(units.map { unitLabel(it) })
+private fun unitList(units: List<HintUnit>): String = joinUnits(units.map { unitLabel(it) })
 
 @Composable
 private fun cellLabel(cell: Int, size: Int): String =
@@ -962,11 +967,12 @@ private fun cellLabel(cell: Int, size: Int): String =
 @Composable
 private fun cellList(cells: List<Int>, size: Int): String = cells.map { cellLabel(it, size) }.joinToString(", ")
 
-private fun joinGerman(parts: List<String>): String = when (parts.size) {
+@Composable
+private fun joinUnits(parts: List<String>): String = when (parts.size) {
     0 -> ""
     1 -> parts[0]
-    2 -> "${parts[0]} und ${parts[1]}"
-    else -> parts.dropLast(1).joinToString(", ") + " und " + parts.last()
+    2 -> stringResource(R.string.list_last, parts[0], parts[1])
+    else -> stringResource(R.string.list_last, parts.dropLast(1).joinToString(", "), parts.last())
 }
 
 /** Maps the engine hint onto the board highlight for the current stage. */

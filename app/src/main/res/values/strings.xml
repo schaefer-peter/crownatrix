@@ -50,6 +50,7 @@
     <string name="hint_fallback">No simple pattern found. %1$s is part of the solution – this is a solution hint, not a deduction.</string>
     <string name="hint_action_place">Place a crown there.</string>
     <string name="hint_action_mark">Mark these cells with X.</string>
+    <string name="list_last">%1$s and %2$s</string>
     <string name="hint_action_remove_crown">Remove the crown.</string>
     <string name="hint_action_remove_crowns">Remove the crowns.</string>
     <string name="hint_action_remove_mark">Remove the X mark.</string>
