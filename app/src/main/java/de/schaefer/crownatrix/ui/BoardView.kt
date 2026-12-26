@@ -83,6 +83,9 @@ data class BoardHint(
     val regions: Set<Int> = emptySet(),
     val rows: Set<Int> = emptySet(),
     val columns: Set<Int> = emptySet(),
+    val affectedRegions: Set<Int> = emptySet(),
+    val affectedRows: Set<Int> = emptySet(),
+    val affectedColumns: Set<Int> = emptySet(),
     val cells: Set<Int> = emptySet(),
 )
 
@@ -266,6 +269,13 @@ fun BoardView(
                 { i: Int -> puzzle.regionAt(i) in h.regions || i / n in h.rows || i % n in h.columns }
             }
         }
+        val inAffectedUnit: ((Int) -> Boolean)? = hint?.let { h ->
+            if (h.affectedRegions.isEmpty() && h.affectedRows.isEmpty() && h.affectedColumns.isEmpty()) {
+                null
+            } else {
+                { i: Int -> puzzle.regionAt(i) in h.affectedRegions || i / n in h.affectedRows || i % n in h.affectedColumns }
+            }
+        }
 
         for (i in 0 until n * n) {
             val topLeft = Offset(i % n * cell, i / n * cell)
@@ -273,6 +283,13 @@ fun BoardView(
             if (i in errorCells) drawRect(palette.error.copy(alpha = 0.6f), topLeft, Size(cell, cell))
         }
 
+        if (inAffectedUnit != null) {
+            for (i in 0 until n * n) {
+                if (inAffectedUnit(i)) {
+                    drawRect(palette.hintAffected.copy(alpha = 0.12f * hintAlpha), Offset(i % n * cell, i / n * cell), Size(cell, cell))
+                }
+            }
+        }
         if (inHintUnit != null) {
             for (i in 0 until n * n) {
                 if (inHintUnit(i)) {
@@ -296,6 +313,9 @@ fun BoardView(
         }
         drawRect(palette.line, Offset(thick / 2, thick / 2), Size(size.width - thick, size.height - thick), style = Stroke(thick))
 
+        if (inAffectedUnit != null) {
+            drawUnitBorder(cell, n, palette.hintAffected.copy(alpha = hintAlpha), thick * 1.1f, inAffectedUnit)
+        }
         if (inHintUnit != null) {
             drawUnitBorder(cell, n, palette.hint.copy(alpha = hintAlpha), thick * 1.3f, inHintUnit)
         }

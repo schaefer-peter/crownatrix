@@ -41,6 +41,8 @@
     <string name="hint_prompt_columns">Take a closer look at these columns …</string>
     <string name="hint_prompt_generic">Take a closer look at the highlighted area …</string>
     <string name="hint_prompt_warning">Something is off here – take a closer look at the highlighted area …</string>
+    <string name="hint_prompt_wrong_crown">Attention: one of your crowns does not belong to the solution – take a closer look …</string>
+    <string name="hint_prompt_wrong_mark">Attention: an X blocks a solution cell – take a closer look …</string>
     <string name="hint_inconsistent">%1$s no longer has a possible cell for a crown.</string>
     <string name="hint_action_check">This usually means a wrong X mark – check your marks.</string>
     <string name="hint_single">%1$s has only one free cell left: %2$s.</string>
@@ -48,6 +50,14 @@
     <string name="hint_fallback">No simple pattern found. %1$s is part of the solution – this is a solution hint, not a deduction.</string>
     <string name="hint_action_place">Place a crown there.</string>
     <string name="hint_action_mark">Mark these cells with X.</string>
+    <string name="hint_action_remove_crown">Remove the crown.</string>
+    <string name="hint_action_remove_crowns">Remove the crowns.</string>
+    <string name="hint_action_remove_mark">Remove the X mark.</string>
+    <string name="hint_action_remove_marks">Remove the X marks.</string>
+    <string name="hint_wrong_crown">The crown at %1$s is not part of the solution.</string>
+    <string name="hint_wrong_crowns">The crowns at %1$s are not part of the solution.</string>
+    <string name="hint_wrong_mark">The cell %1$s is part of the solution, but it is marked with X.</string>
+    <string name="hint_wrong_marks">These cells are part of the solution, but are marked with X: %1$s.</string>
     <string name="unit_region">Region %1$d</string>
     <string name="unit_row">Row %1$d</string>
     <string name="unit_column">Column %1$d</string>

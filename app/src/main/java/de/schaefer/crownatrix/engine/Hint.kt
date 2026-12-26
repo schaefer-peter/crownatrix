@@ -1,7 +1,7 @@
 package de.schaefer.crownatrix.engine
 
 /** What the player should do with the cells a [Hint] points at. */
-enum class HintAction { PLACE_CROWN, MARK_X, WARN }
+enum class HintAction { PLACE_CROWN, MARK_X, REMOVE_CROWN, REMOVE_X, WARN }
 
 /** The kind of unit a hint refers to. */
 enum class HintTarget { REGION, ROW, COLUMN }
@@ -23,7 +23,13 @@ enum class HintReason {
     /** Two rows (or columns) are both confined to the same two regions. */
     PAIR_LINES_TO_REGIONS_ELIMINATION,
 
-    /** The board can no longer be completed; usually a wrong X mark. */
+    /** A placed crown is not part of the unique solution. */
+    WRONG_CROWN,
+
+    /** An X mark blocks a cell of the unique solution. */
+    WRONG_MARK,
+
+    /** The board can no longer be completed for another reason. */
     INCONSISTENT,
 
     /** No simple pattern applies; a cell of the unique solution is revealed. */
@@ -48,15 +54,54 @@ data class Hint(
     val highlight: List<HintUnit>,
     val affected: List<HintUnit> = emptyList(),
     val targetCells: List<Int>,
-)
+) {
+    /**
+     * Narrows this hint after a board move. If the move completed some target cells, the hint is
+     * returned with only the remaining targets. If nothing changed, a target was changed into an
+     * unexpected state, or all targets are complete, the hint is cleared.
+     */
+    fun afterMove(board: Board): Hint? {
+        if (targetCells.isEmpty()) return null
+        val remaining = ArrayList<Int>()
+        for (cell in targetCells) {
+            val stillNeeded = when (action) {
+                HintAction.PLACE_CROWN -> when (board[cell]) {
+                    CellState.EMPTY -> true
+                    CellState.QUEEN -> false
+                    else -> return null
+                }
+                HintAction.MARK_X -> when (board[cell]) {
+                    CellState.EMPTY -> true
+                    CellState.MARKED_X -> false
+                    else -> return null
+                }
+                HintAction.REMOVE_CROWN -> when (board[cell]) {
+                    CellState.QUEEN -> true
+                    CellState.EMPTY -> false
+                    else -> return null
+                }
+                HintAction.REMOVE_X -> when (board[cell]) {
+                    CellState.MARKED_X -> true
+                    CellState.EMPTY -> false
+                    else -> return null
+                }
+                HintAction.WARN -> return null
+            }
+            if (stillNeeded) remaining += cell
+        }
+        if (remaining.isEmpty() || remaining.size == targetCells.size) return null
+        return copy(targetCells = remaining)
+    }
+}
 
 /**
  * Finds the next followable step from the current state, in this priority:
- * 1. inconsistency (a unit that can never hold a crown, usually a wrong X mark),
- * 2. single candidate (a region/row/column with exactly one free, conflict-free cell),
- * 3. single-unit elimination (a region confined to a line, or a line confined to a region),
- * 4. pair elimination (two regions in two lines, or two lines in two regions),
- * 5. fallback (an unsolved cell taken from the unique solution).
+ * 1. consistency (a wrong crown or an X mark on a solution cell),
+ * 2. local inconsistency (a unit that can never hold a crown),
+ * 3. single candidate (a region/row/column with exactly one free, conflict-free cell),
+ * 4. single-unit elimination (a region confined to a line, or a line confined to a region),
+ * 5. pair elimination (two regions in two lines, or two lines in two regions),
+ * 6. fallback (an unsolved cell taken from the unique solution).
  *
  * Returns null when the puzzle is solved or no hint can be derived. A cell still counts as a
  * possible crown position when it is empty and conflicts with no already placed crown.
@@ -69,6 +114,30 @@ object HintAnalyzer {
         val puzzle = board.puzzle
         val n = puzzle.size
         if (board.isSolved()) return null
+
+        // 1) Global consistency: with a unique solution, a wrong crown or an X on a solution
+        // cell makes the board impossible to complete. Never derive patterns from such a board.
+        val wrongCrowns = board.queens.filter { !puzzle.isSolutionCell(it) }
+        if (wrongCrowns.isNotEmpty()) {
+            return Hint(
+                HintAction.REMOVE_CROWN,
+                HintReason.WRONG_CROWN,
+                highlight = emptyList(),
+                targetCells = wrongCrowns,
+            )
+        }
+        val wrongMarks = (0 until n).mapNotNull { row ->
+            val cell = puzzle.index(row, puzzle.solution[row])
+            if (board[cell] == CellState.MARKED_X) cell else null
+        }
+        if (wrongMarks.isNotEmpty()) {
+            return Hint(
+                HintAction.REMOVE_X,
+                HintReason.WRONG_MARK,
+                highlight = emptyList(),
+                targetCells = wrongMarks,
+            )
+        }
 
         val queens = board.queens
         fun candidate(cell: Int): Boolean =
@@ -87,7 +156,7 @@ object HintAnalyzer {
         fun unit(kind: HintTarget, index: Int) = HintUnit(kind, index)
         fun free(cells: List<Int>) = cells.filter { board[it] == CellState.EMPTY }
 
-        // 1) Inconsistency: a unit without a crown and without any possible cell can never be completed.
+        // 2) Local inconsistency: a unit without a crown and without any possible cell can never be completed.
         val stuck = buildList {
             regions.forEachIndexed { r, cells -> if (!hasQueen(cells) && regionCandidates[r].isEmpty()) add(unit(HintTarget.REGION, r)) }
             rows.forEachIndexed { r, cells -> if (!hasQueen(cells) && rowCandidates[r].isEmpty()) add(unit(HintTarget.ROW, r)) }
@@ -97,7 +166,7 @@ object HintAnalyzer {
             return Hint(HintAction.WARN, HintReason.INCONSISTENT, stuck, targetCells = emptyList())
         }
 
-        // 2) Single candidate: exactly one free, conflict-free cell in a region, row, or column.
+        // 3) Single candidate: exactly one free, conflict-free cell in a region, row, or column.
         regionCandidates.forEachIndexed { r, cells ->
             if (cells.size == 1) return Hint(HintAction.PLACE_CROWN, HintReason.SINGLE_CANDIDATE, listOf(unit(HintTarget.REGION, r)), targetCells = cells)
         }
@@ -108,7 +177,7 @@ object HintAnalyzer {
             if (cells.size == 1) return Hint(HintAction.PLACE_CROWN, HintReason.SINGLE_CANDIDATE, listOf(unit(HintTarget.COLUMN, c)), targetCells = cells)
         }
 
-        // 2) Single-unit elimination: a region confined to a line, or a line confined to a region.
+        // 4) Single-unit elimination: a region confined to a line, or a line confined to a region.
         for (r in 0 until n) {
             val cells = regionCandidates[r]
             if (cells.size < 2) continue
@@ -146,7 +215,7 @@ object HintAnalyzer {
             }
         }
 
-        // 3) Pair elimination: two regions confined to the same two rows, or the same two columns.
+        // 5) Pair elimination: two regions confined to the same two rows, or the same two columns.
         for (a in 0 until n) for (b in a + 1 until n) {
             if (regionCandidates[a].isEmpty() || regionCandidates[b].isEmpty()) continue
             val rowsA = regionCandidates[a].map { it / n }.toSet()
@@ -169,7 +238,7 @@ object HintAnalyzer {
             }
         }
 
-        // 4) Pair elimination: two rows confined to the same two regions, or the same for columns.
+        // 5) Pair elimination: two rows confined to the same two regions, or the same for columns.
         for (a in 0 until n) for (b in a + 1 until n) {
             if (rowCandidates[a].isEmpty() || rowCandidates[b].isEmpty()) continue
             val regsA = rowCandidates[a].map { puzzle.regionAt(it) }.toSet()
@@ -193,16 +262,10 @@ object HintAnalyzer {
             }
         }
 
-        // 5) Fallback: reveal an unsolved cell of the unique solution (a spoiler, not a deduction).
+        // 6) Fallback: reveal an unsolved cell of the unique solution (a spoiler, not a deduction).
         for (r in 0 until n) {
             val cell = puzzle.index(r, puzzle.solution[r])
             if (board[cell] != CellState.QUEEN && candidate(cell)) {
-                return Hint(HintAction.PLACE_CROWN, HintReason.SOLUTION_FALLBACK, listOf(unit(HintTarget.REGION, puzzle.regionAt(cell))), targetCells = listOf(cell))
-            }
-        }
-        for (r in 0 until n) {
-            val cell = puzzle.index(r, puzzle.solution[r])
-            if (board[cell] != CellState.QUEEN) {
                 return Hint(HintAction.PLACE_CROWN, HintReason.SOLUTION_FALLBACK, listOf(unit(HintTarget.REGION, puzzle.regionAt(cell))), targetCells = listOf(cell))
             }
         }
