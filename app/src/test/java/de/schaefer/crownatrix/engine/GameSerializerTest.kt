@@ -19,13 +19,13 @@ class GameSerializerTest {
             .toggleQueen(solutionCell(2), rules, 10)
             .markCells((0 until 8).map { puzzle.index(6, it) }, rules, 20)
             .toggleQueen(solutionCell(0), rules, 30)
-            .toggleQueen(puzzle.index(0, badCol), rules, 40) // creates conflict (pending)
+            .toggleQueen(puzzle.index(0, badCol), rules, 40) // wrong crown, immediately costs a heart
     }
 
     @Test
     fun roundTripPreservesTheWholeGame() {
         val game = midGame()
-        assertTrue(game.pending.isNotEmpty())
+        assertEquals(GameState.MAX_HEARTS - 1, game.hearts)
         val restored = GameSerializer.deserialize(
             GameSerializer.serialize(SavedGame(game, 123, true, 4)), now = 5000,
         )!!
@@ -38,9 +38,7 @@ class GameSerializerTest {
         assertEquals(game.board.cells, g.board.cells)
         assertEquals(game.hearts, g.hearts)
         assertEquals(game.history, g.history)
-        assertEquals(game.charged, g.charged)
-        assertEquals(game.pending.keys, g.pending.keys)
-        assertTrue(g.pending.values.all { it == 5000L })
+        assertEquals(game.errorCells(), g.errorCells())
         assertEquals(GameStatus.PLAYING, g.status)
     }
 
@@ -51,9 +49,7 @@ class GameSerializerTest {
         // Undo works across restart, also for multi-cell moves
         assertEquals(game.undo(rules).board.cells, g.undo(rules).board.cells)
         assertEquals(game.undo(rules).undo(rules).undo(rules).board.cells, g.undo(rules).undo(rules).undo(rules).board.cells)
-        // Grace period restarts, afterwards the heart is deducted
-        assertEquals(g.hearts, g.settleConflicts(GameState.GRACE_MS - 1).hearts)
-        assertEquals(g.hearts - 1, g.settleConflicts(GameState.GRACE_MS).hearts)
+        assertEquals(game.hearts, g.undo(rules).hearts)
     }
 
     @Test
@@ -61,16 +57,28 @@ class GameSerializerTest {
         val g = GameSerializer.deserialize(GameSerializer.serialize(SavedGame(GameState(Board(puzzle)), 0, false)))!!.game
         assertTrue(g.board.cells.all { it == CellState.EMPTY })
         assertTrue(g.history.isEmpty())
-        assertTrue(g.pending.isEmpty() && g.charged.isEmpty())
+        assertEquals(GameState.MAX_HEARTS, g.hearts)
+        assertTrue(g.errorCells().isEmpty())
     }
 
     @Test
-    fun paidConflictsStayPaid() {
-        val bad = puzzle.index(0, (0 until 8).first { it != puzzle.solution[0] })
-        val paid = GameState(Board(puzzle)).toggleQueen(solutionCell(0)).toggleQueen(bad).settleConflicts(GameState.GRACE_MS)
-        val g = GameSerializer.deserialize(GameSerializer.serialize(SavedGame(paid, 9, false)))!!.game
-        assertEquals(paid.charged, g.charged)
-        assertEquals(paid.hearts, g.settleConflicts(100 * GameState.GRACE_MS).hearts)
+    fun mistakesAndHeartsSurviveRoundTrip() {
+        val wrong = puzzle.index(0, (0 until 8).first { it != puzzle.solution[0] })
+        val game = GameState(Board(puzzle)).toggleQueen(wrong)
+        val g = GameSerializer.deserialize(GameSerializer.serialize(SavedGame(game, 9, false)))!!.game
+        assertEquals(GameState.MAX_HEARTS - 1, game.hearts)
+        assertEquals(game.hearts, g.hearts)
+        assertEquals(game.errorCells(), g.errorCells())
+        assertEquals(game.hearts, g.undo().hearts)
+    }
+
+    @Test
+    fun acceptsLegacySaveWithConflictFields() {
+        val valid = GameSerializer.serialize(SavedGame(midGame(), 1, false))
+        val legacy = valid + "\ncharged=\npending=0-7"
+        val g = GameSerializer.deserialize(legacy)
+        assertNotNull(g)
+        assertEquals(midGame().hearts, g!!.game.hearts)
     }
 
     @Test
@@ -80,8 +88,8 @@ class GameSerializerTest {
         assertNull(GameSerializer.deserialize(""))
         assertNull(GameSerializer.deserialize("v1\nsize=abc"))
         assertNull(GameSerializer.deserialize("v2\n" + valid.substringAfter("\n")))
-        assertNull(GameSerializer.deserialize(valid.replace("hearts=3", "hearts=0")))
-        assertNull(GameSerializer.deserialize(valid.replace("hearts=3", "hearts=9")))
+        assertNull(GameSerializer.deserialize(valid.replace("hearts=2", "hearts=0")))
+        assertNull(GameSerializer.deserialize(valid.replace("hearts=2", "hearts=9")))
         assertNull(GameSerializer.deserialize(valid.lines().filterNot { it.startsWith("cells=") }.joinToString("\n")))
         assertNull(GameSerializer.deserialize(valid.take(valid.length / 2)))
         // Cells with invalid character

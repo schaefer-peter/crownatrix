@@ -29,22 +29,17 @@ object GameSerializer {
             "hintsUsed=${saved.hintsUsed}",
             "mode=${saved.mode.name}",
             "history=${game.history.joinToString("|") { move -> move.changes.joinToString(";") { "${it.index}:${encode(it.previous)}" } }}",
-            "charged=${game.charged.joinToString(",") { "${it.first}-${it.second}" }}",
-            "pending=${game.pending.keys.joinToString(",") { "${it.first}-${it.second}" }}",
         ).joinToString("\n")
     }
 
-    /**
-     * Restores a game. Conflicts within the grace period get a fresh grace period starting at [now],
-     * since timestamps from an earlier process are not comparable.
-     */
+    /** Restores a game. */
     fun deserialize(text: String, now: Long = 0L): SavedGame? = try {
-        parse(text, now)
+        parse(text)
     } catch (_: RuntimeException) {
         null
     }
 
-    private fun parse(text: String, now: Long): SavedGame? {
+    private fun parse(text: String): SavedGame? {
         val lines = text.lines()
         if (lines.firstOrNull() != VERSION) return null
         val fields = lines.drop(1).associate { line ->
@@ -77,16 +72,7 @@ object GameSerializer {
             })
         }
 
-        fun pairs(value: String): Set<ConflictPair> = if (value.isEmpty()) emptySet() else value.split(",").map {
-            val (a, b) = it.split("-")
-            a.toInt() to b.toInt()
-        }.toSet()
-
-        val conflicts = board.conflictPairs()
-        val charged = pairs(field("charged")).filterTo(HashSet()) { it in conflicts }
-        val pending = pairs(field("pending")).filter { it in conflicts && it !in charged }.associateWith { now }
-
-        val game = GameState(board, hearts, history, GameStatus.PLAYING, charged, pending)
+        val game = GameState(board, hearts, history, GameStatus.PLAYING)
         // hintsUsed is optional so saves written before it existed still load.
         val hintsUsed = fields["hintsUsed"]?.toInt()?.coerceAtLeast(0) ?: 0
         val mode = fields["mode"]?.let { runCatching { GameMode.valueOf(it) }.getOrNull() }

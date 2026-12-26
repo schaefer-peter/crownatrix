@@ -43,7 +43,6 @@ class MainActivity : ComponentActivity() {
         override fun setBoardStyle(style: BoardStyle) = viewModel.updateSettings { copy(boardStyle = style) }
         override fun setHaptics(enabled: Boolean) = viewModel.updateSettings { copy(haptics = enabled) }
         override fun setAutoX(enabled: Boolean) = viewModel.updateSettings { copy(autoX = enabled) }
-        override fun setStrictMode(enabled: Boolean) = viewModel.updateSettings { copy(strictMode = enabled) }
         override fun setZenMode(enabled: Boolean) = viewModel.updateSettings { copy(zenMode = enabled) }
         override fun setSound(enabled: Boolean) = viewModel.updateSettings { copy(sound = enabled) }
         override fun setSoundTheme(theme: SoundTheme) = viewModel.updateSettings { copy(soundTheme = theme) }
@@ -79,7 +78,7 @@ class MainActivity : ComponentActivity() {
                             when (event) {
                                 GameEvent.MARK -> HapticFeedbackType.TextHandleMove
                                 GameEvent.QUEEN -> HapticFeedbackType.ToggleOn
-                                GameEvent.CONFLICT, GameEvent.MISTAKE, GameEvent.LOST -> HapticFeedbackType.Reject
+                                GameEvent.MISTAKE, GameEvent.LOST -> HapticFeedbackType.Reject
                                 GameEvent.WON -> HapticFeedbackType.Confirm
                             }
                         )
