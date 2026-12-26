@@ -85,6 +85,12 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
                 queenMode = restored.queenMode,
                 settings = initialSettings.copy(boardSize = size),
                 hintsUsed = restored.hintsUsed,
+                hint = restored.hint,
+                hintStage = when {
+                    restored.hint == null -> HintStage.NONE
+                    restored.hintDetail -> HintStage.DETAIL
+                    else -> HintStage.HIGHLIGHT
+                },
                 mode = restored.mode,
                 stats = _state.value.stats,
             )
@@ -200,7 +206,19 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         val s = _state.value
         val game = s.game
         if (game != null && game.status == GameStatus.PLAYING) {
-            gameStore.save(GameSerializer.serialize(SavedGame(game, s.seconds, s.queenMode, s.hintsUsed, s.mode)))
+            gameStore.save(
+                GameSerializer.serialize(
+                    SavedGame(
+                        game,
+                        s.seconds,
+                        s.queenMode,
+                        s.hintsUsed,
+                        s.mode,
+                        s.hint,
+                        s.hintStage == HintStage.DETAIL,
+                    )
+                )
+            )
         } else {
             gameStore.clear()
         }
@@ -254,7 +272,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         val game = s.game ?: return
         if (game.status != GameStatus.PLAYING) return
         if (s.hint == null) {
-            val hint = HintAnalyzer.nextHint(game) ?: return
+            val hint = HintAnalyzer.nextHint(game, s.settings.hintPreference) ?: return
             if (hint.isFree) {
                 _state.update { it.copy(hint = hint, hintStage = HintStage.HIGHLIGHT) }
             } else {
@@ -268,6 +286,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             _state.update {
                 it.copy(hintStage = if (it.hintStage == HintStage.HIGHLIGHT) HintStage.DETAIL else HintStage.HIGHLIGHT)
             }
+            persist()
         }
     }
 

@@ -1,7 +1,15 @@
 package de.schaefer.crownatrix.engine
 
 /** A running game plus UI-related values that should be preserved when resuming. */
-data class SavedGame(val game: GameState, val seconds: Int, val queenMode: Boolean, val hintsUsed: Int = 0, val mode: GameMode = GameMode.RANDOM)
+data class SavedGame(
+    val game: GameState,
+    val seconds: Int,
+    val queenMode: Boolean,
+    val hintsUsed: Int = 0,
+    val mode: GameMode = GameMode.RANDOM,
+    val hint: Hint? = null,
+    val hintDetail: Boolean = false,
+)
 
 /**
  * Text serialization of a running game (pure Kotlin, versioned, without JSON dependency).
@@ -17,7 +25,7 @@ object GameSerializer {
     fun serialize(saved: SavedGame): String {
         val game = saved.game
         val puzzle = game.board.puzzle
-        return listOf(
+        val lines = mutableListOf(
             VERSION,
             "size=${puzzle.size}",
             "regions=${puzzle.regions.joinToString(",")}",
@@ -29,7 +37,19 @@ object GameSerializer {
             "hintsUsed=${saved.hintsUsed}",
             "mode=${saved.mode.name}",
             "history=${game.history.joinToString("|") { move -> move.changes.joinToString(";") { "${it.index}:${encode(it.previous)}" } }}",
-        ).joinToString("\n")
+        )
+        val hint = saved.hint
+        if (hint != null) {
+            lines += listOf(
+                "hintAction=${hint.action.name}",
+                "hintReason=${hint.reason.name}",
+                "hintHighlight=${encodeUnits(hint.highlight)}",
+                "hintAffected=${encodeUnits(hint.affected)}",
+                "hintTargets=${hint.targetCells.joinToString(",")}",
+                "hintDetail=${saved.hintDetail}",
+            )
+        }
+        return lines.joinToString("\n")
     }
 
     /** Restores a game. */
@@ -77,8 +97,43 @@ object GameSerializer {
         val hintsUsed = fields["hintsUsed"]?.toInt()?.coerceAtLeast(0) ?: 0
         val mode = fields["mode"]?.let { runCatching { GameMode.valueOf(it) }.getOrNull() }
             ?: if (fields["daily"]?.toBooleanStrictOrNull() == true) GameMode.DAILY else GameMode.RANDOM
-        return SavedGame(game, field("seconds").toInt().coerceAtLeast(0), field("queenMode").toBooleanStrict(), hintsUsed, mode)
+
+        fun parseUnits(name: String): List<HintUnit>? {
+            val value = fields[name] ?: return emptyList()
+            if (value.isEmpty()) return emptyList()
+            return value.split(",").map { entry ->
+                val parts = entry.split(":")
+                if (parts.size != 2) return null
+                val kind = HintTarget.entries.firstOrNull { it.name == parts[0] } ?: return null
+                val index = parts[1].toInt()
+                if (index !in 0 until size) return null
+                HintUnit(kind, index)
+            }
+        }
+        val hint: Hint? = fields["hintAction"]?.let { actionName ->
+            val action = HintAction.entries.firstOrNull { it.name == actionName } ?: return null
+            val reasonName = fields["hintReason"] ?: return null
+            val reason = HintReason.entries.firstOrNull { it.name == reasonName } ?: return null
+            val highlight = parseUnits("hintHighlight") ?: return null
+            val affected = parseUnits("hintAffected") ?: return null
+            val targets = ints(fields["hintTargets"] ?: return null)
+            if (targets.any { it !in 0 until cellCount } || targets.distinct().size != targets.size) return null
+            Hint(action, reason, highlight, affected, targets)
+        }
+        val hintDetail = hint != null && fields["hintDetail"]?.toBooleanStrictOrNull() == true
+        return SavedGame(
+            game,
+            field("seconds").toInt().coerceAtLeast(0),
+            field("queenMode").toBooleanStrict(),
+            hintsUsed,
+            mode,
+            hint,
+            hintDetail,
+        )
     }
+
+    private fun encodeUnits(units: List<HintUnit>): String =
+        units.joinToString(",") { "${it.kind.name}:${it.index}" }
 
     private fun encode(state: CellState) = when (state) {
         CellState.EMPTY -> EMPTY_CHAR

@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import de.schaefer.crownatrix.engine.GameEvent
+import de.schaefer.crownatrix.engine.HintPreference
 import de.schaefer.crownatrix.ui.GameActions
 import de.schaefer.crownatrix.ui.GameScreen
 import de.schaefer.crownatrix.ui.theme.CrownatrixTheme
@@ -43,6 +44,7 @@ class MainActivity : ComponentActivity() {
         override fun setBoardStyle(style: BoardStyle) = viewModel.updateSettings { copy(boardStyle = style) }
         override fun setHaptics(enabled: Boolean) = viewModel.updateSettings { copy(haptics = enabled) }
         override fun setAutoX(enabled: Boolean) = viewModel.updateSettings { copy(autoX = enabled) }
+        override fun setHintPreference(preference: HintPreference) = viewModel.updateSettings { copy(hintPreference = preference) }
         override fun setZenMode(enabled: Boolean) = viewModel.updateSettings { copy(zenMode = enabled) }
         override fun setSound(enabled: Boolean) = viewModel.updateSettings { copy(sound = enabled) }
         override fun setSoundTheme(theme: SoundTheme) = viewModel.updateSettings { copy(soundTheme = theme) }

@@ -34,8 +34,12 @@ class HintAnalyzerTest {
         return GameState(Board(puzzle, cells))
     }
 
-    private fun hint(puzzle: Puzzle, xMarks: Set<Int> = emptySet(), queens: Set<Int> = emptySet()): Hint? =
-        HintAnalyzer.nextHint(state(puzzle, xMarks, queens))
+    private fun hint(
+        puzzle: Puzzle,
+        xMarks: Set<Int> = emptySet(),
+        queens: Set<Int> = emptySet(),
+        preference: HintPreference = HintPreference.BALANCED,
+    ): Hint? = HintAnalyzer.nextHint(state(puzzle, xMarks, queens), preference)
 
     private fun region(index: Int) = HintUnit(HintTarget.REGION, index)
     private fun row(index: Int) = HintUnit(HintTarget.ROW, index)
@@ -130,8 +134,8 @@ class HintAnalyzerTest {
 
     @Test
     fun rowConfinedToRegionMarksTheRestOfTheRegion() {
-        // Marking cell 15 leaves row 3 with candidates 12, 13 and 14, all in region 3.
-        val h = hint(puzzle, xMarks = setOf(15))!!
+        // Cell 10 is marked too so the competing column-3 pattern is already resolved.
+        val h = hint(puzzle, xMarks = setOf(10, 15))!!
         assertEquals(HintAction.MARK_X, h.action)
         assertEquals(HintReason.LINE_TO_REGION_ELIMINATION, h.reason)
         assertEquals(listOf(row(3)), h.highlight)
@@ -162,12 +166,45 @@ class HintAnalyzerTest {
     }
 
     @Test
-    fun fallbackRevealsASolutionCellWhenNoPatternApplies() {
+    fun blockingEliminationAvoidsRevealingASolutionCell() {
         val h = hint(pairPuzzle)!!
-        assertEquals(HintAction.PLACE_CROWN, h.action)
-        assertEquals(HintReason.SOLUTION_FALLBACK, h.reason)
+        assertEquals(HintAction.MARK_X, h.action)
+        assertEquals(HintReason.BLOCKING_ELIMINATION, h.reason)
+        assertEquals(listOf(region(0)), h.highlight)
+        assertEquals(listOf(5), h.targetCells)
+    }
+
+    @Test
+    fun blockingEliminationUsesAdjacencyAndUnits() {
+        val puzzle = PuzzleGenerator(Random(17)).generate(6)
+        val marks = setOf(19, 29, 25, 7, 8, 2, 32, 17, 3, 24, 4)
+        val h = HintAnalyzer.nextHint(state(puzzle, xMarks = marks))!!
+        assertEquals(HintAction.MARK_X, h.action)
+        assertEquals(HintReason.BLOCKING_ELIMINATION, h.reason)
         assertEquals(listOf(region(1)), h.highlight)
-        assertEquals(listOf(2), h.targetCells)
+        assertEquals(listOf(16), h.targetCells)
+    }
+
+    @Test
+    fun preferenceCanChooseBetweenCrownAndMarkHints() {
+        val balanced = hint(puzzle, xMarks = setOf(0, 1))!!
+        assertEquals(HintAction.PLACE_CROWN, balanced.action)
+        assertEquals(HintReason.SINGLE_CANDIDATE, balanced.reason)
+
+        val crowns = hint(puzzle, xMarks = setOf(0, 1), preference = HintPreference.CROWNS_FIRST)!!
+        assertEquals(HintAction.PLACE_CROWN, crowns.action)
+
+        val marks = hint(puzzle, xMarks = setOf(0, 1), preference = HintPreference.MARKS_FIRST)!!
+        assertEquals(HintAction.MARK_X, marks.action)
+    }
+
+    @Test
+    fun preferenceBalancedStillUsesFewerTargetsBeforeProximity() {
+        val h = hint(puzzle, xMarks = setOf(15))!!
+        assertEquals(HintAction.MARK_X, h.action)
+        assertEquals(HintReason.LINE_TO_REGION_ELIMINATION, h.reason)
+        assertEquals(listOf(column(3)), h.highlight)
+        assertEquals(listOf(10), h.targetCells)
     }
 
     @Test

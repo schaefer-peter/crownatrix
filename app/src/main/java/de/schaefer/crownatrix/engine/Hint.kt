@@ -1,10 +1,15 @@
 package de.schaefer.crownatrix.engine
 
+import kotlin.math.abs
+
 /** What the player should do with the cells a [Hint] points at. */
 enum class HintAction { PLACE_CROWN, MARK_X, REMOVE_CROWN, REMOVE_X, WARN }
 
 /** The kind of unit a hint refers to. */
 enum class HintTarget { REGION, ROW, COLUMN }
+
+/** Optional preference for which kind of hint should be preferred when several are available. */
+enum class HintPreference { BALANCED, CROWNS_FIRST, MARKS_FIRST }
 
 /** The deduction pattern behind a [Hint]; lets the UI explain it in the user's language. */
 enum class HintReason {
@@ -34,6 +39,12 @@ enum class HintReason {
 
     /** Three rows are confined to the same three columns (or vice versa). */
     TRIPLE_LINES_TO_LINES_ELIMINATION,
+
+    /** A crown on this cell would leave a region, row, or column without any candidate. */
+    BLOCKING_ELIMINATION,
+
+    /** Assuming a crown on this cell leads to an unsolvable board. */
+    CONTRADICTION_ELIMINATION,
 
     /** A placed crown is not part of the unique solution. */
     WRONG_CROWN,
@@ -117,17 +128,20 @@ data class Hint(
  * 3. single candidate (a region/row/column with exactly one free, conflict-free cell),
  * 4. single-unit elimination (a region confined to a line, or a line confined to a region),
  * 5. pair and triple elimination (groups of regions/lines confined to lines/regions),
- * 6. fallback (an unsolved cell taken from the unique solution).
+ * 6. blocking elimination (a crown that would block every candidate of another unit),
+ * 7. contradiction elimination (assuming a crown makes the board unsolvable),
+ * 8. fallback (an unsolved cell taken from the unique solution).
  *
  * Every returned hint is validated against the unique solution, so it can never contradict it.
- * Among equally strong patterns the one with the fewest target cells is preferred.
+ * Among equally strong patterns the one with the fewest target cells and the closest connection
+ * to existing marks is preferred.
  *
  * Returns null when the puzzle is solved or no hint can be derived. A cell still counts as a
  * possible crown position when it is empty and conflicts with no already placed crown.
  */
 object HintAnalyzer {
 
-    fun nextHint(game: GameState): Hint? {
+    fun nextHint(game: GameState, preference: HintPreference = HintPreference.BALANCED): Hint? {
         if (game.status != GameStatus.PLAYING) return null
         val board = game.board
         val puzzle = board.puzzle
@@ -156,6 +170,10 @@ object HintAnalyzer {
                 highlight = emptyList(),
                 targetCells = wrongMarks,
             )
+        }
+        // Solver-backed safety net for any other contradictory board state.
+        if (!Solver.hasSolution(board)) {
+            return Hint(HintAction.WARN, HintReason.INCONSISTENT, highlight = emptyList(), targetCells = emptyList())
         }
 
         val queens = board.queens
@@ -338,13 +356,71 @@ object HintAnalyzer {
             }
         }
 
-        if (hints.isNotEmpty()) {
-            return hints.minWithOrNull(
-                compareBy<Hint> { reasonRank(it.reason) }.thenBy { it.targetCells.size }
-            )
+        // 6) Neighborhood / blocking rule: if a crown on c would leave a unit without any
+        // candidate (because all its candidates conflict with c, including diagonal touching),
+        // c can never hold a crown.
+        fun checkBlocking(unitCells: List<Int>, unitsCandidates: List<Int>, hintUnit: HintUnit) {
+            if (unitsCandidates.isEmpty()) return
+            val unitCellSet = unitCells.toSet()
+            for (c in 0 until n * n) {
+                if (c in unitCellSet || !candidate(c)) continue
+                if (unitsCandidates.all { RuleChecker.conflict(puzzle, c, it) }) {
+                    offer(Hint(HintAction.MARK_X, HintReason.BLOCKING_ELIMINATION, listOf(hintUnit), targetCells = listOf(c)))
+                }
+            }
+        }
+        for (r in 0 until n) {
+            if (!hasQueen(regions[r])) checkBlocking(regions[r], regionCandidates[r], unit(HintTarget.REGION, r))
+            if (!hasQueen(rows[r])) checkBlocking(rows[r], rowCandidates[r], unit(HintTarget.ROW, r))
+            if (!hasQueen(columns[r])) checkBlocking(columns[r], columnCandidates[r], unit(HintTarget.COLUMN, r))
         }
 
-        // 6) Fallback: reveal an unsolved cell of the unique solution (a spoiler, not a deduction).
+        if (hints.isNotEmpty()) {
+            val comparator = compareBy<Hint> { reasonRank(it.reason) }
+                .thenBy { it.targetCells.size }
+                .thenByDescending { anchorScore(it, board, n) }
+            val chosen = when (preference) {
+                HintPreference.CROWNS_FIRST ->
+                    hints.filter { it.action == HintAction.PLACE_CROWN }.minWithOrNull(comparator)
+                        ?: hints.minWithOrNull(comparator)
+                HintPreference.MARKS_FIRST ->
+                    hints.filter { it.action == HintAction.MARK_X }.minWithOrNull(comparator)
+                        ?: hints.minWithOrNull(comparator)
+                HintPreference.BALANCED -> hints.minWithOrNull(comparator)
+            }
+            return chosen
+        }
+
+        // 7) Contradiction elimination: assume a crown at a candidate cell and propagate forced
+        // crowns. If that reaches a contradiction (or the solver finds no completion), the
+        // assumption is impossible and the cell can be marked with X instead of revealing a
+        // solution crown directly.
+        val cellOrder = (0 until n * n).filter { candidate(it) }
+        for (c in cellOrder) {
+            if (puzzle.isSolutionCell(c)) continue
+            val cause = contradictionUnit(board, c)
+            if (cause != null) {
+                return Hint(
+                    HintAction.MARK_X,
+                    HintReason.CONTRADICTION_ELIMINATION,
+                    highlight = listOf(cause),
+                    targetCells = listOf(c),
+                )
+            }
+        }
+        for (c in cellOrder) {
+            if (puzzle.isSolutionCell(c)) continue
+            if (Solver.solutions(board.with(c, CellState.QUEEN), 1).isEmpty()) {
+                return Hint(
+                    HintAction.MARK_X,
+                    HintReason.CONTRADICTION_ELIMINATION,
+                    highlight = emptyList(),
+                    targetCells = listOf(c),
+                )
+            }
+        }
+
+        // 8) Fallback: reveal an unsolved cell of the unique solution (a spoiler, not a deduction).
         for (r in 0 until n) {
             val cell = puzzle.index(r, puzzle.solution[r])
             if (board[cell] != CellState.QUEEN && candidate(cell)) {
@@ -359,6 +435,59 @@ object HintAnalyzer {
         return null
     }
 
+    /**
+     * Places a hypothetical crown on [cell] and repeatedly places forced single candidates.
+     * Returns the unit that gets stuck, or null if no contradiction is found this way.
+     */
+    private fun contradictionUnit(board: Board, cell: Int): HintUnit? {
+        val puzzle = board.puzzle
+        val n = puzzle.size
+        val regions = (0 until n).map { r -> (0 until n * n).filter { puzzle.regionAt(it) == r } }
+        val rows = (0 until n).map { r -> (0 until n).map { r * n + it } }
+        val columns = (0 until n).map { c -> (0 until n).map { it * n + c } }
+        var current = board.with(cell, CellState.QUEEN)
+        repeat(n * n + 1) {
+            val queens = current.queens
+            fun possible(cells: List<Int>) = cells.filter { c ->
+                current[c] == CellState.EMPTY && queens.none { RuleChecker.conflict(puzzle, c, it) }
+            }
+            fun hasQueen(cells: List<Int>) = cells.any { current[it] == CellState.QUEEN }
+
+            var forced: Pair<Int, Int>? = null
+            for (kind in HintTarget.entries) {
+                val units = when (kind) {
+                    HintTarget.REGION -> regions
+                    HintTarget.ROW -> rows
+                    HintTarget.COLUMN -> columns
+                }
+                units.forEachIndexed { index, cells ->
+                    if (hasQueen(cells)) return@forEachIndexed
+                    val cand = possible(cells)
+                    if (cand.isEmpty()) return HintUnit(kind, index)
+                    if (cand.size == 1 && forced == null) forced = cand.first() to index
+                }
+            }
+            val next = forced?.first ?: return null
+            current = current.with(next, CellState.QUEEN)
+        }
+        return null
+    }
+
+    /** Number of target cells touching an existing mark or crown (diagonal included). */
+    private fun anchorScore(hint: Hint, board: Board, n: Int): Int {
+        val marks = board.cells.indices.filter {
+            board[it] == CellState.MARKED_X || board[it] == CellState.QUEEN
+        }
+        if (marks.isEmpty()) return 0
+        return hint.targetCells.count { target ->
+            val tr = target / n
+            val tc = target % n
+            marks.any { mark ->
+                abs(tr - mark / n) <= 1 && abs(tc - mark % n) <= 1 && mark != target
+            }
+        }
+    }
+
     private fun reasonRank(reason: HintReason): Int = when (reason) {
         HintReason.SINGLE_CANDIDATE -> 0
         HintReason.REGION_TO_LINE_ELIMINATION, HintReason.LINE_TO_REGION_ELIMINATION -> 1
@@ -368,8 +497,10 @@ object HintAnalyzer {
         HintReason.TRIPLE_REGIONS_TO_LINES_ELIMINATION,
         HintReason.TRIPLE_LINES_TO_REGIONS_ELIMINATION,
         HintReason.TRIPLE_LINES_TO_LINES_ELIMINATION -> 3
-        HintReason.WRONG_CROWN, HintReason.WRONG_MARK, HintReason.INCONSISTENT -> 4
-        HintReason.SOLUTION_FALLBACK -> 5
+        HintReason.BLOCKING_ELIMINATION -> 4
+        HintReason.CONTRADICTION_ELIMINATION -> 5
+        HintReason.WRONG_CROWN, HintReason.WRONG_MARK, HintReason.INCONSISTENT -> 6
+        HintReason.SOLUTION_FALLBACK -> 7
     }
 
     private fun combinations(n: Int, k: Int): List<List<Int>> {

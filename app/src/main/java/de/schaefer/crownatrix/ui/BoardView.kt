@@ -286,7 +286,13 @@ fun BoardView(
         if (inAffectedUnit != null) {
             for (i in 0 until n * n) {
                 if (inAffectedUnit(i)) {
-                    drawRect(palette.hintAffected.copy(alpha = 0.12f * hintAlpha), Offset(i % n * cell, i / n * cell), Size(cell, cell))
+                    val x = (i % n) * cell
+                    val y = (i / n) * cell
+                    drawRect(palette.hintAffected.copy(alpha = 0.12f * hintAlpha), Offset(x, y), Size(cell, cell))
+                    // Diagonal hatch so affected units remain distinguishable without relying on colour alone.
+                    val hatch = palette.hintAffected.copy(alpha = 0.22f * hintAlpha)
+                    drawLine(hatch, Offset(x + cell * 0.18f, y + cell * 0.02f), Offset(x + cell * 0.98f, y + cell * 0.82f), thin)
+                    drawLine(hatch, Offset(x + cell * 0.58f, y + cell * 0.02f), Offset(x + cell * 0.98f, y + cell * 0.42f), thin)
                 }
             }
         }
@@ -314,7 +320,7 @@ fun BoardView(
         drawRect(palette.line, Offset(thick / 2, thick / 2), Size(size.width - thick, size.height - thick), style = Stroke(thick))
 
         if (inAffectedUnit != null) {
-            drawUnitBorder(cell, n, palette.hintAffected.copy(alpha = hintAlpha), thick * 1.1f, inAffectedUnit)
+            drawUnitBorder(cell, n, palette.hintAffected.copy(alpha = hintAlpha), thick * 1.1f, inAffectedUnit, dashed = true)
         }
         if (inHintUnit != null) {
             drawUnitBorder(cell, n, palette.hint.copy(alpha = hintAlpha), thick * 1.3f, inHintUnit)
@@ -395,17 +401,45 @@ private fun DrawScope.drawCross(center: Offset, half: Float, stroke: Float, colo
 }
 
 /** Draws the outline around every cell of a highlighted region, row, or column. */
-private fun DrawScope.drawUnitBorder(cell: Float, n: Int, color: Color, width: Float, inUnit: (Int) -> Boolean) {
+private fun DrawScope.drawUnitBorder(
+    cell: Float,
+    n: Int,
+    color: Color,
+    width: Float,
+    inUnit: (Int) -> Boolean,
+    dashed: Boolean = false,
+) {
     for (i in 0 until n * n) {
         if (!inUnit(i)) continue
         val r = i / n
         val c = i % n
         val x = c * cell
         val y = r * cell
-        if (r == 0 || !inUnit(i - n)) drawLine(color, Offset(x, y), Offset(x + cell, y), width)
-        if (r == n - 1 || !inUnit(i + n)) drawLine(color, Offset(x, y + cell), Offset(x + cell, y + cell), width)
-        if (c == 0 || !inUnit(i - 1)) drawLine(color, Offset(x, y), Offset(x, y + cell), width)
-        if (c == n - 1 || !inUnit(i + 1)) drawLine(color, Offset(x + cell, y), Offset(x + cell, y + cell), width)
+        if (r == 0 || !inUnit(i - n)) drawBorderSegment(Offset(x, y), Offset(x + cell, y), color, width, dashed)
+        if (r == n - 1 || !inUnit(i + n)) drawBorderSegment(Offset(x, y + cell), Offset(x + cell, y + cell), color, width, dashed)
+        if (c == 0 || !inUnit(i - 1)) drawBorderSegment(Offset(x, y), Offset(x, y + cell), color, width, dashed)
+        if (c == n - 1 || !inUnit(i + 1)) drawBorderSegment(Offset(x + cell, y), Offset(x + cell, y + cell), color, width, dashed)
+    }
+}
+
+private fun DrawScope.drawBorderSegment(start: Offset, end: Offset, color: Color, width: Float, dashed: Boolean) {
+    if (!dashed) {
+        drawLine(color, start, end, width)
+        return
+    }
+    val dx = end.x - start.x
+    val dy = end.y - start.y
+    val length = hypot(dx, dy)
+    if (length <= 0f) return
+    val dash = width * 2.6f
+    val gap = width * 2.2f
+    var pos = 0f
+    while (pos < length) {
+        val segmentEnd = minOf(pos + dash, length)
+        val from = Offset(start.x + dx * (pos / length), start.y + dy * (pos / length))
+        val to = Offset(start.x + dx * (segmentEnd / length), start.y + dy * (segmentEnd / length))
+        drawLine(color, from, to, width, StrokeCap.Round)
+        pos += dash + gap
     }
 }
 

@@ -1,6 +1,7 @@
 package de.schaefer.crownatrix
 
 import android.content.Context
+import de.schaefer.crownatrix.engine.HintPreference
 import de.schaefer.crownatrix.engine.Puzzle
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -25,6 +26,7 @@ data class Settings(
     val zenMode: Boolean = false,
     val sound: Boolean = true,
     val soundTheme: SoundTheme = SoundTheme.SOFT,
+    val hintPreference: HintPreference = HintPreference.BALANCED,
 )
 
 /** Local storage via SharedPreferences (no network, no cloud). */
@@ -40,6 +42,7 @@ class SettingsStore(context: Context) {
         zenMode = prefs.getBoolean(KEY_ZEN, false),
         sound = prefs.getBoolean(KEY_SOUND, true),
         soundTheme = SoundTheme.entries.firstOrNull { it.name == prefs.getString(KEY_SOUND_THEME, null) } ?: SoundTheme.SOFT,
+        hintPreference = HintPreference.entries.firstOrNull { it.name == prefs.getString(KEY_HINT_PREFERENCE, null) } ?: HintPreference.BALANCED,
     )
 
     fun save(settings: Settings) {
@@ -52,6 +55,7 @@ class SettingsStore(context: Context) {
             .putBoolean(KEY_ZEN, settings.zenMode)
             .putBoolean(KEY_SOUND, settings.sound)
             .putString(KEY_SOUND_THEME, settings.soundTheme.name)
+            .putString(KEY_HINT_PREFERENCE, settings.hintPreference.name)
             .apply()
     }
 
@@ -64,6 +68,7 @@ class SettingsStore(context: Context) {
         const val KEY_ZEN = "zen_mode"
         const val KEY_SOUND = "sound"
         const val KEY_SOUND_THEME = "sound_theme"
+        const val KEY_HINT_PREFERENCE = "hint_preference"
     }
 }
 

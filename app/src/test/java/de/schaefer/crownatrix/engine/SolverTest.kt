@@ -75,6 +75,25 @@ class SolverTest {
     }
 
     @Test
+    fun boardAwareSolverRespectsCrownsAndXMarks() {
+        val solution = listOf(1, 3, 0, 2)
+        val puzzle = Puzzle(4, unique4, solution)
+        assertEquals(listOf(solution), Solver.solutions(Board(puzzle), 5))
+
+        // A crown on the solution cell fixes that row.
+        val withCrown = Board(puzzle).with(puzzle.index(0, 1), CellState.QUEEN)
+        assertEquals(listOf(solution), Solver.solutions(withCrown, 5))
+
+        // An X on a solution cell makes the board unsolvable.
+        val blocked = Board(puzzle).with(puzzle.index(0, 1), CellState.MARKED_X)
+        assertFalse(Solver.hasSolution(blocked))
+
+        // A wrong hypothetical crown makes the board unsolvable.
+        val wrongCrown = Board(puzzle).with(puzzle.index(0, 0), CellState.QUEEN)
+        assertFalse(Solver.hasSolution(wrongCrown))
+    }
+
+    @Test
     fun boardIsSolvedOnlyWithValidFullPlacement() {
         val sol = Solver.solutions(4, unique4).single()
         val puzzle = Puzzle(4, unique4, sol)
