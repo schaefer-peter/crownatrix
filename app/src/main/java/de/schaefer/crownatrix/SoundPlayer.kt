@@ -11,19 +11,19 @@ fun soundRes(theme: SoundTheme, event: GameEvent): Int = when (theme) {
     SoundTheme.SOFT -> when (event) {
         GameEvent.MARK -> R.raw.sfx_soft_mark
         GameEvent.QUEEN -> R.raw.sfx_soft_place
-        GameEvent.CONFLICT, GameEvent.MISTAKE, GameEvent.LOST -> R.raw.sfx_soft_error
+        GameEvent.MISTAKE, GameEvent.LOST -> R.raw.sfx_soft_error
         GameEvent.WON -> R.raw.sfx_soft_win
     }
     SoundTheme.BRIGHT -> when (event) {
         GameEvent.MARK -> R.raw.sfx_bright_mark
         GameEvent.QUEEN -> R.raw.sfx_bright_place
-        GameEvent.CONFLICT, GameEvent.MISTAKE, GameEvent.LOST -> R.raw.sfx_bright_error
+        GameEvent.MISTAKE, GameEvent.LOST -> R.raw.sfx_bright_error
         GameEvent.WON -> R.raw.sfx_bright_win
     }
     SoundTheme.MINIMAL -> when (event) {
         GameEvent.MARK -> R.raw.sfx_minimal_mark
         GameEvent.QUEEN -> R.raw.sfx_minimal_place
-        GameEvent.CONFLICT, GameEvent.MISTAKE, GameEvent.LOST -> R.raw.sfx_minimal_error
+        GameEvent.MISTAKE, GameEvent.LOST -> R.raw.sfx_minimal_error
         GameEvent.WON -> R.raw.sfx_minimal_win
     }
 }

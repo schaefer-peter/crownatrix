@@ -88,7 +88,6 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
                 mode = restored.mode,
                 stats = _state.value.stats,
             )
-            if (restored.game.pending.isNotEmpty()) scheduleSettle()
             prefetch(size)
         } else {
             newGame(initialSettings.boardSize)
@@ -279,7 +278,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         _state.update { it.copy(settings = updated) }
     }
 
-    private fun rules() = _state.value.settings.let { Rules(autoX = it.autoX, strict = it.strictMode && !it.zenMode) }
+    private fun rules() = Rules(autoX = _state.value.settings.autoX)
 
     private fun now() = System.nanoTime() / 1_000_000
 
@@ -306,7 +305,6 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         }
         persist()
         new.eventSince(old)?.let { _events.trySend(it) }
-        if ((new.pending.keys - old.pending.keys).isNotEmpty()) scheduleSettle()
         // Zen games are not recorded, so they cannot be used to farm progress.
         if (!zen && old.status == GameStatus.PLAYING && new.status != GameStatus.PLAYING) {
             recordOutcome(new, s.seconds, s.hintsUsed, s.mode)
@@ -330,14 +328,6 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             val updated = stats.recordLoss(game.board.size)
             statsStore.save(updated)
             _state.update { it.copy(stats = updated, newAchievements = emptyList()) }
-        }
-    }
-
-    /** After the grace period, new conflicts that still exist cost a heart. */
-    private fun scheduleSettle() {
-        viewModelScope.launch {
-            delay(GameState.GRACE_MS + 50)
-            updateGame { it.settleConflicts(now()) }
         }
     }
 

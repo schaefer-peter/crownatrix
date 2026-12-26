@@ -114,7 +114,6 @@ interface GameActions {
     fun setBoardStyle(style: BoardStyle)
     fun setHaptics(enabled: Boolean)
     fun setAutoX(enabled: Boolean)
-    fun setStrictMode(enabled: Boolean)
     fun setZenMode(enabled: Boolean)
     fun setSound(enabled: Boolean)
     fun setSoundTheme(theme: SoundTheme)
@@ -280,7 +279,7 @@ private fun BoardArea(state: UiState, actions: GameActions) {
         } else {
             BoardView(
                 board = game.board,
-                errorCells = game.errorCells(state.settings.strictMode),
+                errorCells = game.errorCells(),
                 enabled = game.status == GameStatus.PLAYING,
                 won = game.status == GameStatus.WON,
                 side = min(maxWidth, maxHeight),
@@ -779,7 +778,6 @@ private fun SettingsDialog(state: UiState, actions: GameActions, onDismiss: () -
                     }
                 }
                 SwitchRow(stringResource(R.string.auto_x), stringResource(R.string.auto_x_description), settings.autoX, actions::setAutoX)
-                SwitchRow(stringResource(R.string.strict_mode), stringResource(R.string.strict_mode_description), settings.strictMode, actions::setStrictMode)
                 SwitchRow(stringResource(R.string.zen_mode), stringResource(R.string.zen_mode_description), settings.zenMode, actions::setZenMode)
                 HorizontalDivider()
                 Text(stringResource(R.string.how_to_play), style = MaterialTheme.typography.labelLarge)

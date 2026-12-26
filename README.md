@@ -24,7 +24,7 @@ The app is a native **Kotlin / Jetpack Compose** application with no network acc
 ## Features
 
 - **Puzzle generator** with a unique solution for board sizes from 6×6 to 10×10 (default: 8×8)
-- **Lives system**: three hearts; rule conflicts are highlighted in red and cost a heart after a short grace period (1.5 s)
+- **Lives system**: three hearts; a crown that is not part of the solution is highlighted in red and immediately costs a heart
 - **Controls** via tap, double tap, long press, and swipe
 - **Undo** for entire moves (including automatically placed X marks), without refunding hearts
 - **Two-stage hints**: a hint button first highlights the relevant region, row, or column, then reveals the reasoning and marks the affected cells without playing the move; hints used are counted per game
@@ -35,7 +35,7 @@ The app is a native **Kotlin / Jetpack Compose** application with no network acc
 - **Levels and cosmetic board styles**: solves earn XP towards levels that unlock alternative board colour styles
 - **Share a spoiler-free result** (time, stars, hearts, streak) through the system share sheet
 - **Puzzle prefetching** so "New Game" starts almost instantly
-- **Settings**: theme (System/Light/Dark), haptic feedback, automatic X, strict mode, board size for new games, and an About section with the app version
+- **Settings**: theme (System/Light/Dark), haptic feedback, automatic X, board size for new games, and an About section with the app version
 - **Automatic saving** of the running game (board, hearts, move history, time, mode, hints used) in `SharedPreferences`
 - **Timer** that pauses while the app is not visible
 - **Portrait and landscape** layouts
@@ -65,8 +65,7 @@ The app is a native **Kotlin / Jetpack Compose** application with no network acc
 
 ### Modes and options
 
-- **Strict mode (default):** Any crown that is not part of the solution immediately costs a heart; such crowns are also highlighted in red.
-- **Fair mode:** A new rule conflict costs a heart only after the 1.5-second grace period — moving the crown or undoing the move in time costs nothing. Hearts already lost are never refunded. At most one heart is lost per move.
+- **Mistakes:** Any crown that is not part of the solution is highlighted in red and immediately costs a heart. Rule conflicts are highlighted in red as well. At most one heart is lost per move, and hearts already lost are never refunded.
 - **Automatic X:** When a crown is placed without a conflict, its row, column, region, and the eight neighboring cells are automatically marked with X.
 
 ## Technical overview
@@ -86,7 +85,7 @@ app/src/main/java/de/schaefer/crownatrix/
 ├── Settings.kt              Settings and game storage (SharedPreferences)
 ├── engine/
 │   ├── Models.kt            Puzzle, board, cell states, conflict rules
-│   ├── GameState.kt         Move logic, hearts, undo, conflict grace period, status
+│   ├── GameState.kt         Move logic, hearts, undo, mistakes, status
 │   ├── Generator.kt         Random puzzle generation with uniqueness repair
 │   ├── Solver.kt            Backtracking solver (bitmasks)
 │   ├── Hint.kt              Hint analyzer (inconsistency, single candidate, elimination, fallback)
@@ -150,7 +149,7 @@ Releases are signed with a **fixed signing key** (stored in the repository secre
 
 The engine is covered by unit tests under `app/src/test/.../engine/`:
 
-- `GameStateTest` – moves, undo, hearts, grace period, strict/fair rules, win/loss
+- `GameStateTest` – moves, undo, hearts, mistakes, win/loss
 - `GeneratorTest` – generated puzzles are valid and uniquely solvable
 - `SolverTest` – solution counting and uniqueness checks
 - `HintAnalyzerTest` – single-candidate, single- and pair-elimination, inconsistency warning, and fallback hints, plus a property test that hints never contradict the solution
