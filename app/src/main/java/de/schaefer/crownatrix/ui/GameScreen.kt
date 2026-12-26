@@ -879,7 +879,12 @@ private fun formatTime(seconds: Int) = "%02d:%02d".format(seconds / 60, seconds 
 /** Stage-one banner text: which unit(s) to look at. */
 @Composable
 private fun hintPrompt(hint: Hint): String {
-    if (hint.reason == HintReason.INCONSISTENT) return stringResource(R.string.hint_prompt_warning)
+    when (hint.reason) {
+        HintReason.INCONSISTENT -> return stringResource(R.string.hint_prompt_warning)
+        HintReason.WRONG_CROWN -> return stringResource(R.string.hint_prompt_wrong_crown)
+        HintReason.WRONG_MARK -> return stringResource(R.string.hint_prompt_wrong_mark)
+        else -> Unit
+    }
     val kinds = hint.highlight.map { it.kind }.distinct()
     val plural = hint.highlight.size > 1
     return when {
@@ -917,11 +922,25 @@ private fun hintExplanation(hint: Hint, size: Int): String {
             R.string.hint_inconsistent,
             unitList(hint.highlight),
         )
+        HintReason.WRONG_CROWN -> stringResource(
+            if (hint.targetCells.size == 1) R.string.hint_wrong_crown else R.string.hint_wrong_crowns,
+            cellList(hint.targetCells, size),
+        )
+        HintReason.WRONG_MARK -> stringResource(
+            if (hint.targetCells.size == 1) R.string.hint_wrong_mark else R.string.hint_wrong_marks,
+            cellList(hint.targetCells, size),
+        )
     }
     val action = when (hint.action) {
         HintAction.PLACE_CROWN -> stringResource(R.string.hint_action_place)
         HintAction.MARK_X -> stringResource(R.string.hint_action_mark)
         HintAction.WARN -> stringResource(R.string.hint_action_check)
+        HintAction.REMOVE_CROWN -> stringResource(
+            if (hint.targetCells.size == 1) R.string.hint_action_remove_crown else R.string.hint_action_remove_crowns,
+        )
+        HintAction.REMOVE_X -> stringResource(
+            if (hint.targetCells.size == 1) R.string.hint_action_remove_mark else R.string.hint_action_remove_marks,
+        )
     }
     return "$reason $action"
 }
@@ -954,11 +973,16 @@ private fun joinGerman(parts: List<String>): String = when (parts.size) {
 private fun boardHint(state: UiState): BoardHint? {
     val hint = state.hint ?: return null
     if (state.hintStage == HintStage.NONE) return null
-    val cells = if (state.hintStage == HintStage.DETAIL) hint.targetCells.toSet() else emptySet()
+    val showCells = state.hintStage == HintStage.DETAIL ||
+        hint.reason == HintReason.WRONG_CROWN || hint.reason == HintReason.WRONG_MARK
+    val cells = if (showCells) hint.targetCells.toSet() else emptySet()
     return BoardHint(
         regions = hint.highlight.filter { it.kind == HintTarget.REGION }.map { it.index }.toSet(),
         rows = hint.highlight.filter { it.kind == HintTarget.ROW }.map { it.index }.toSet(),
         columns = hint.highlight.filter { it.kind == HintTarget.COLUMN }.map { it.index }.toSet(),
+        affectedRegions = hint.affected.filter { it.kind == HintTarget.REGION }.map { it.index }.toSet(),
+        affectedRows = hint.affected.filter { it.kind == HintTarget.ROW }.map { it.index }.toSet(),
+        affectedColumns = hint.affected.filter { it.kind == HintTarget.COLUMN }.map { it.index }.toSet(),
         cells = cells,
     )
 }

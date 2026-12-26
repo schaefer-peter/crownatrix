@@ -106,13 +106,14 @@ app/src/main/java/de/schaefer/crownatrix/
 
 The hint button is deliberately fair: it never plays the move for you. `HintAnalyzer` looks for the next followable step in this order:
 
-1. **Inconsistency** – if a region, row, or column can no longer hold a crown at all, the hint says so and highlights that unit without revealing which mark is wrong. This usually means a wrong X mark.
-2. **Single candidate** – a region, row, or column has exactly one free, conflict-free cell left, so that cell must hold the crown.
-3. **Elimination** – all possible cells of a region lie in one row or column (or, conversely, all possible cells of a row or column lie in one region), so the remaining cells of that line (or region) can be crossed out.
-4. **Pair elimination** – two regions are both confined to the same two rows or columns (or, conversely, two rows or columns are both confined to the same two regions), so the remaining cells of those lines (or regions) can be crossed out.
-5. **Solution hint** – if no logical pattern applies, an unsolved cell from the unique solution is revealed. This is a spoiler, not a deduction, and the app says so explicitly.
+1. **Consistency** – a crown that is not part of the solution or an X mark on a solution cell is reported first, since the board cannot be completed in that state. It points directly at the offending crown or X mark.
+2. **Local inconsistency** – if a region, row, or column can no longer hold a crown at all, the hint warns about that unit.
+3. **Single candidate** – a region, row, or column has exactly one free, conflict-free cell left, so that cell must hold the crown.
+4. **Elimination** – all possible cells of a region lie in one row or column (or, conversely, all possible cells of a row or column lie in one region), so the remaining cells of that line (or region) can be crossed out. The source units and affected units are highlighted in different colours.
+5. **Pair elimination** – two regions are both confined to the same two rows or columns (or, conversely, two rows or columns are both confined to the same two regions), so the remaining cells of those lines (or regions) can be crossed out.
+6. **Solution hint** – if no logical pattern applies, an unsolved cell from the unique solution is revealed. This is a spoiler, not a deduction, and the app says so explicitly.
 
-The button works in two stages: the first tap highlights the relevant regions, rows, or columns together with a short prompt; a second tap reveals the explanation (which names the units and the cells involved) and marks the affected cells. Any move clears the highlight again. The number of hints used is counted per game and shown on the win screen ("Without hints" or "Hints used: N").
+The button works in two stages: the first tap highlights the relevant regions, rows, or columns together with a short prompt; a second tap reveals the explanation (which names the units and the cells involved) and marks the affected cells. Multi-cell hints stay active and narrow down as the player follows them, so marking only some of the X cells does not consume another hint token. An unrelated move clears the hint. The number of hints used is counted per game and shown on the win screen ("Without hints" or "Hints used: N").
 
 ### Persistence
 

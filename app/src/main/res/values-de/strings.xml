@@ -41,6 +41,8 @@
     <string name="hint_prompt_columns">Schau dir diese Spalten genauer an …</string>
     <string name="hint_prompt_generic">Schau dir die markierten Bereiche genauer an …</string>
     <string name="hint_prompt_warning">Hier stimmt etwas nicht – schau dir den markierten Bereich genauer an …</string>
+    <string name="hint_prompt_wrong_crown">Achtung: Eine deiner Kronen gehört nicht zur Lösung – schau sie dir genauer an …</string>
+    <string name="hint_prompt_wrong_mark">Achtung: Ein X blockiert ein Lösungsfeld – schau es dir genauer an …</string>
     <string name="hint_inconsistent">In %1$s gibt es kein mögliches Feld mehr für eine Krone.</string>
     <string name="hint_action_check">Das deutet auf eine falsche X-Markierung hin – prüfe deine Markierungen.</string>
     <string name="hint_single">%1$s hat nur noch ein freies Feld: %2$s.</string>
@@ -48,6 +50,14 @@
     <string name="hint_fallback">Kein einfaches Muster gefunden. %1$s gehört zur Lösung – das ist ein Lösungshinweis, keine Herleitung.</string>
     <string name="hint_action_place">Setze dort eine Krone.</string>
     <string name="hint_action_mark">Markiere diese Felder mit X.</string>
+    <string name="hint_action_remove_crown">Entferne die Krone.</string>
+    <string name="hint_action_remove_crowns">Entferne die Kronen.</string>
+    <string name="hint_action_remove_mark">Entferne das X.</string>
+    <string name="hint_action_remove_marks">Entferne die X-Markierungen.</string>
+    <string name="hint_wrong_crown">Die Krone auf %1$s gehört nicht zur Lösung.</string>
+    <string name="hint_wrong_crowns">Die Kronen auf %1$s gehören nicht zur Lösung.</string>
+    <string name="hint_wrong_mark">Das Feld %1$s gehört zur Lösung, ist aber mit X markiert.</string>
+    <string name="hint_wrong_marks">Diese Felder gehören zur Lösung, sind aber mit X markiert: %1$s.</string>
     <string name="unit_region">Region %1$d</string>
     <string name="unit_row">Zeile %1$d</string>
     <string name="unit_column">Spalte %1$d</string>

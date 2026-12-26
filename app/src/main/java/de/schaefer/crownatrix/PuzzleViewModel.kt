@@ -294,13 +294,14 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             raw
         }
-        // A real move (new or changed history) clears the hint highlight; bookkeeping does not.
+        // A real move narrows or clears the hint; bookkeeping does not.
         val moved = new.history !== old.history
+        val hint = if (moved) s.hint?.afterMove(new.board) else s.hint
         _state.update {
             it.copy(
                 game = new,
-                hint = if (moved) null else it.hint,
-                hintStage = if (moved) HintStage.NONE else it.hintStage,
+                hint = hint,
+                hintStage = if (hint == null) HintStage.NONE else it.hintStage,
             )
         }
         persist()

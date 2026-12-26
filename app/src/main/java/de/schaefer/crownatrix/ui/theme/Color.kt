@@ -34,6 +34,7 @@ class BoardPalette(
     val error: Color,
     val highlight: Color,
     val hint: Color,
+    val hintAffected: Color,
 )
 
 private val classicLight = listOf(
@@ -88,6 +89,7 @@ val LightBoardPalette = BoardPalette(
     error = Color(0xFFE5533D),
     highlight = Color(0xFFFFFFFF),
     hint = Color(0xFF3F6BF0),
+    hintAffected = Color(0xFF9C4DCC),
 )
 
 /** Muted, easy-on-the-eyes tones with light lines for strong contrast. */
@@ -102,6 +104,7 @@ val DarkBoardPalette = BoardPalette(
     error = Color(0xFFFF6B5E),
     highlight = Color(0xFFF5C542),
     hint = Color(0xFF8AB4F8),
+    hintAffected = Color(0xFFD4A5FF),
 )
 
 /** The board palette for a cosmetic [style] in light or dark mode. */
@@ -118,5 +121,6 @@ fun boardPalette(style: BoardStyle, dark: Boolean): BoardPalette {
         error = base.error,
         highlight = base.highlight,
         hint = base.hint,
+        hintAffected = base.hintAffected,
     )
 }
