@@ -53,6 +53,28 @@ class GameSerializerTest {
     }
 
     @Test
+    fun activeHintAndStageRoundTrip() {
+        val game = midGame()
+        val hint = HintAnalyzer.nextHint(game)!!
+        val saved = SavedGame(game, 55, false, 2, GameMode.DAILY, hint, hintDetail = true)
+        val restored = GameSerializer.deserialize(GameSerializer.serialize(saved))!!
+        assertEquals(hint, restored.hint)
+        assertTrue(restored.hintDetail)
+        assertEquals(55, restored.seconds)
+        assertEquals(2, restored.hintsUsed)
+        assertEquals(GameMode.DAILY, restored.mode)
+    }
+
+    @Test
+    fun rejectsCorruptHintFields() {
+        val valid = GameSerializer.serialize(
+            SavedGame(midGame(), 1, false, hint = HintAnalyzer.nextHint(midGame()))
+        )
+        assertNull(GameSerializer.deserialize(valid.replace("hintAction=", "hintAction=WRONG_")))
+        assertNull(GameSerializer.deserialize(valid.replace("hintTargets=", "hintTargets=999,")))
+    }
+
+    @Test
     fun freshGameWithoutMovesRoundTrips() {
         val g = GameSerializer.deserialize(GameSerializer.serialize(SavedGame(GameState(Board(puzzle)), 0, false)))!!.game
         assertTrue(g.board.cells.all { it == CellState.EMPTY })

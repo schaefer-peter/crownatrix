@@ -50,6 +50,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -89,6 +90,8 @@ import de.schaefer.crownatrix.engine.GameState
 import de.schaefer.crownatrix.engine.GameStatus
 import de.schaefer.crownatrix.engine.Hint
 import de.schaefer.crownatrix.engine.HintAction
+import de.schaefer.crownatrix.engine.HintAnalyzer
+import de.schaefer.crownatrix.engine.HintPreference
 import de.schaefer.crownatrix.engine.HintReason
 import de.schaefer.crownatrix.engine.HintTarget
 import de.schaefer.crownatrix.engine.HintUnit
@@ -114,6 +117,7 @@ interface GameActions {
     fun setBoardStyle(style: BoardStyle)
     fun setHaptics(enabled: Boolean)
     fun setAutoX(enabled: Boolean)
+    fun setHintPreference(preference: HintPreference)
     fun setZenMode(enabled: Boolean)
     fun setSound(enabled: Boolean)
     fun setSoundTheme(theme: SoundTheme)
@@ -142,7 +146,7 @@ fun GameScreen(state: UiState, actions: GameActions, modifier: Modifier = Modifi
                 ) {
                     TopBar(state, onStats = { showStats = true }, onSettings = { showSettings = true })
                     Hud(state, actions)
-                    HintBanner(state)
+                    HintBanner(state, actions::hint)
                     ResultCard(state)
                     BottomBar(state, actions) { showNewGame = true }
                 }
@@ -151,7 +155,7 @@ fun GameScreen(state: UiState, actions: GameActions, modifier: Modifier = Modifi
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TopBar(state, onStats = { showStats = true }, onSettings = { showSettings = true })
                 Hud(state, actions)
-                HintBanner(state)
+                HintBanner(state, actions::hint)
                 ColorBar(state)
                 Box(Modifier.weight(1f).fillMaxWidth()) { BoardArea(state, actions) }
                 ResultCard(state)
@@ -296,6 +300,10 @@ private fun BoardArea(state: UiState, actions: GameActions) {
 private fun Hud(state: UiState, actions: GameActions) {
     val hearts = state.game?.hearts ?: GameState.MAX_HEARTS
     val playing = state.game?.status == GameStatus.PLAYING
+    val freeHintAvailable = remember(state.game, state.settings.hintPreference) {
+        state.game?.let { HintAnalyzer.nextHint(it, state.settings.hintPreference)?.isFree } == true
+    }
+    val hintAvailable = state.stats.tokens > 0 || freeHintAvailable
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Hearts(hearts)
         Spacer(Modifier.weight(1f))
@@ -309,7 +317,7 @@ private fun Hud(state: UiState, actions: GameActions) {
         ) {
             FilledTonalButton(
                 onClick = actions::hint,
-                enabled = playing && state.stats.tokens > 0,
+                enabled = playing && hintAvailable,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             ) { Text(stringResource(R.string.hint_button), maxLines = 1) }
         }
@@ -321,25 +329,79 @@ private fun Hud(state: UiState, actions: GameActions) {
 }
 
 @Composable
-private fun HintBanner(state: UiState) {
+private fun HintBanner(state: UiState, onHint: () -> Unit) {
     val hint = state.hint ?: return
     val text = when (state.hintStage) {
         HintStage.HIGHLIGHT -> hintPrompt(hint)
         HintStage.DETAIL -> hintExplanation(hint, state.size)
         HintStage.NONE -> return
     }
+    val palette = LocalBoardPalette.current
+    val hasLegend = hint.highlight.isNotEmpty() && hint.affected.isNotEmpty()
     Card(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().clickable(onClick = onHint),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
     ) {
-        Row(
+        Column(
             Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text("💡", fontSize = 18.sp)
-            Spacer(Modifier.width(10.dp))
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Text("💡", fontSize = 18.sp)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            hintPatternTitle(hint.reason),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (hint.isFree) {
+                            Text(
+                                stringResource(R.string.hint_free_badge),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+            }
+            if (hasLegend) {
+                Row(
+                    Modifier.padding(start = 28.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    HintLegendSwatch(palette.hint, dashed = false, label = stringResource(R.string.hint_legend_cause))
+                    HintLegendSwatch(palette.hintAffected, dashed = true, label = stringResource(R.string.hint_legend_effect))
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun HintLegendSwatch(color: Color, dashed: Boolean, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Canvas(Modifier.size(width = 18.dp, height = 12.dp)) {
+            val stroke = 2.dp.toPx()
+            if (dashed) {
+                val dash = size.width * 0.22f
+                val gap = size.width * 0.16f
+                var x = 0f
+                while (x < size.width) {
+                    drawLine(color, Offset(x, size.height / 2), Offset(minOf(x + dash, size.width), size.height / 2), stroke, StrokeCap.Round)
+                    x += dash + gap
+                }
+            } else {
+                drawLine(color, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), stroke, StrokeCap.Round)
+            }
+        }
+        Spacer(Modifier.width(5.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
     }
 }
 
@@ -778,6 +840,19 @@ private fun SettingsDialog(state: UiState, actions: GameActions, onDismiss: () -
                     }
                 }
                 SwitchRow(stringResource(R.string.auto_x), stringResource(R.string.auto_x_description), settings.autoX, actions::setAutoX)
+                Text(stringResource(R.string.hint_preference), style = MaterialTheme.typography.labelLarge)
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for (preference in HintPreference.entries) {
+                        FilterChip(
+                            selected = settings.hintPreference == preference,
+                            onClick = { actions.setHintPreference(preference) },
+                            label = { Text(hintPreferenceLabel(preference), maxLines = 1) },
+                        )
+                    }
+                }
                 SwitchRow(stringResource(R.string.zen_mode), stringResource(R.string.zen_mode_description), settings.zenMode, actions::setZenMode)
                 HorizontalDivider()
                 Text(stringResource(R.string.how_to_play), style = MaterialTheme.typography.labelLarge)
@@ -908,7 +983,10 @@ private fun hintExplanation(hint: Hint, size: Int): String {
             cellLabel(hint.targetCells.first(), size),
         )
         HintReason.REGION_TO_LINE_ELIMINATION, HintReason.LINE_TO_REGION_ELIMINATION,
-        HintReason.PAIR_REGIONS_TO_LINES_ELIMINATION, HintReason.PAIR_LINES_TO_REGIONS_ELIMINATION -> stringResource(
+        HintReason.PAIR_REGIONS_TO_LINES_ELIMINATION, HintReason.PAIR_LINES_TO_REGIONS_ELIMINATION,
+        HintReason.PAIR_LINES_TO_LINES_ELIMINATION,
+        HintReason.TRIPLE_REGIONS_TO_LINES_ELIMINATION, HintReason.TRIPLE_LINES_TO_REGIONS_ELIMINATION,
+        HintReason.TRIPLE_LINES_TO_LINES_ELIMINATION -> stringResource(
             R.string.hint_elim,
             unitList(hint.highlight),
             unitList(hint.affected),
@@ -930,6 +1008,21 @@ private fun hintExplanation(hint: Hint, size: Int): String {
             if (hint.targetCells.size == 1) R.string.hint_wrong_mark else R.string.hint_wrong_marks,
             cellList(hint.targetCells, size),
         )
+        HintReason.BLOCKING_ELIMINATION -> stringResource(
+            R.string.hint_blocking,
+            cellLabel(hint.targetCells.first(), size),
+            unitList(hint.highlight),
+        )
+        HintReason.CONTRADICTION_ELIMINATION ->
+            if (hint.highlight.isEmpty()) {
+                stringResource(R.string.hint_contradiction, cellLabel(hint.targetCells.first(), size))
+            } else {
+                stringResource(
+                    R.string.hint_contradiction_unit,
+                    cellLabel(hint.targetCells.first(), size),
+                    unitList(hint.highlight),
+                )
+            }
     }
     val action = when (hint.action) {
         HintAction.PLACE_CROWN -> stringResource(R.string.hint_action_place)
@@ -946,6 +1039,34 @@ private fun hintExplanation(hint: Hint, size: Int): String {
 }
 
 @Composable
+private fun hintPatternTitle(reason: HintReason): String = stringResource(
+    when (reason) {
+        HintReason.SINGLE_CANDIDATE -> R.string.hint_pattern_single
+        HintReason.REGION_TO_LINE_ELIMINATION -> R.string.hint_pattern_region_line
+        HintReason.LINE_TO_REGION_ELIMINATION -> R.string.hint_pattern_line_region
+        HintReason.PAIR_REGIONS_TO_LINES_ELIMINATION,
+        HintReason.PAIR_LINES_TO_REGIONS_ELIMINATION,
+        HintReason.PAIR_LINES_TO_LINES_ELIMINATION -> R.string.hint_pattern_pair
+        HintReason.TRIPLE_REGIONS_TO_LINES_ELIMINATION,
+        HintReason.TRIPLE_LINES_TO_REGIONS_ELIMINATION,
+        HintReason.TRIPLE_LINES_TO_LINES_ELIMINATION -> R.string.hint_pattern_triple
+        HintReason.BLOCKING_ELIMINATION -> R.string.hint_pattern_blocking
+        HintReason.CONTRADICTION_ELIMINATION -> R.string.hint_pattern_contradiction
+        HintReason.WRONG_CROWN, HintReason.WRONG_MARK, HintReason.INCONSISTENT -> R.string.hint_pattern_correction
+        HintReason.SOLUTION_FALLBACK -> R.string.hint_pattern_fallback
+    }
+)
+
+@Composable
+private fun hintPreferenceLabel(preference: HintPreference): String = stringResource(
+    when (preference) {
+        HintPreference.BALANCED -> R.string.hint_pref_balanced
+        HintPreference.CROWNS_FIRST -> R.string.hint_pref_crowns
+        HintPreference.MARKS_FIRST -> R.string.hint_pref_marks
+    }
+)
+
+@Composable
 private fun unitLabel(unit: HintUnit): String = when (unit.kind) {
     HintTarget.REGION -> stringResource(R.string.unit_region, unit.index + 1)
     HintTarget.ROW -> stringResource(R.string.unit_row, unit.index + 1)
@@ -953,7 +1074,7 @@ private fun unitLabel(unit: HintUnit): String = when (unit.kind) {
 }
 
 @Composable
-private fun unitList(units: List<HintUnit>): String = joinGerman(units.map { unitLabel(it) })
+private fun unitList(units: List<HintUnit>): String = joinUnits(units.map { unitLabel(it) })
 
 @Composable
 private fun cellLabel(cell: Int, size: Int): String =
@@ -962,11 +1083,12 @@ private fun cellLabel(cell: Int, size: Int): String =
 @Composable
 private fun cellList(cells: List<Int>, size: Int): String = cells.map { cellLabel(it, size) }.joinToString(", ")
 
-private fun joinGerman(parts: List<String>): String = when (parts.size) {
+@Composable
+private fun joinUnits(parts: List<String>): String = when (parts.size) {
     0 -> ""
     1 -> parts[0]
-    2 -> "${parts[0]} und ${parts[1]}"
-    else -> parts.dropLast(1).joinToString(", ") + " und " + parts.last()
+    2 -> stringResource(R.string.list_last, parts[0], parts[1])
+    else -> stringResource(R.string.list_last, parts.dropLast(1).joinToString(", "), parts.last())
 }
 
 /** Maps the engine hint onto the board highlight for the current stage. */

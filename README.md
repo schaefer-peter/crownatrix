@@ -27,16 +27,16 @@ The app is a native **Kotlin / Jetpack Compose** application with no network acc
 - **Lives system**: three hearts; a crown that is not part of the solution is highlighted in red and immediately costs a heart
 - **Controls** via tap, double tap, long press, and swipe
 - **Undo** for entire moves (including automatically placed X marks), without refunding hearts
-- **Two-stage hints**: a hint button first highlights the relevant region, row, or column, then reveals the reasoning and marks the affected cells without playing the move; hints used are counted per game
+- **Two-stage hints**: a hint button first highlights the relevant region, row, or column, then reveals the reasoning and marks the affected cells without playing the move; hints used are counted per game. Hints explain the pattern, distinguish cause and affected units by colour, hatching and dashed borders, stay active while partially followed, and survive app restarts
 - **Daily puzzle** with a day-streak counter and a statistics screen (a 12-week heatmap, best times and per-size records)
 - **Zen mode** (no timer, no hearts, not counted), a **weekly challenge** (a seeded 10×10) and an **archive** to replay past dailies
 - **Stars and achievements**: up to three stars per solve (fewer for hints or lost hearts) and unlockable achievements
-- **Hint tokens**: earn tokens by solving puzzles (more for a clean solve) and spend them on hints
+- **Hint tokens**: earn tokens by solving puzzles (more for a clean solve) and spend them on hints; correction hints for mistakes are free
 - **Levels and cosmetic board styles**: solves earn XP towards levels that unlock alternative board colour styles
 - **Share a spoiler-free result** (time, stars, hearts, streak) through the system share sheet
 - **Puzzle prefetching** so "New Game" starts almost instantly
-- **Settings**: theme (System/Light/Dark), haptic feedback, automatic X, board size for new games, and an About section with the app version
-- **Automatic saving** of the running game (board, hearts, move history, time, mode, hints used) in `SharedPreferences`
+- **Settings**: theme (System/Light/Dark), haptic feedback, automatic X, hint preference (balanced / crowns first / X marks first), board size for new games, and an About section with the app version
+- **Automatic saving** of the running game (board, hearts, move history, time, mode, hints used, active hint and stage) in `SharedPreferences`
 - **Timer** that pauses while the app is not visible
 - **Portrait and landscape** layouts
 - **English and German** interface that follows the system language
@@ -109,15 +109,19 @@ The hint button is deliberately fair: it never plays the move for you. `HintAnal
 1. **Consistency** – a crown that is not part of the solution or an X mark on a solution cell is reported first, since the board cannot be completed in that state. It points directly at the offending crown or X mark.
 2. **Local inconsistency** – if a region, row, or column can no longer hold a crown at all, the hint warns about that unit.
 3. **Single candidate** – a region, row, or column has exactly one free, conflict-free cell left, so that cell must hold the crown.
-4. **Elimination** – all possible cells of a region lie in one row or column (or, conversely, all possible cells of a row or column lie in one region), so the remaining cells of that line (or region) can be crossed out. The source units and affected units are highlighted in different colours.
-5. **Pair elimination** – two regions are both confined to the same two rows or columns (or, conversely, two rows or columns are both confined to the same two regions), so the remaining cells of those lines (or regions) can be crossed out.
-6. **Solution hint** – if no logical pattern applies, an unsolved cell from the unique solution is revealed. This is a spoiler, not a deduction, and the app says so explicitly.
+4. **Elimination** – all possible cells of a region lie in one row or column (or, conversely, all possible cells of a row or column lie in one region), so the remaining cells of that line (or region) can be crossed out. The source units and affected units are highlighted in different colours, with hatching and dashed borders for accessibility.
+5. **Pair and triple elimination** – two or three regions are confined to the same number of rows or columns (or rows/columns are confined to the same number of regions or columns/rows), so the remaining cells in those lines (or regions) can be crossed out.
+6. **Blocking elimination** – a candidate crown whose placement would leave another region, row, or column without any candidate (including diagonal touching) is ruled out.
+7. **Contradiction elimination** – a candidate crown is tested by propagating forced crowns and checking the board with the solver; if the assumption makes the puzzle unsolvable, that cell is marked with X instead of revealing a solution crown directly.
+8. **Solution hint** – if no logical pattern applies, an unsolved cell from the unique solution is revealed. This is a spoiler, not a deduction, and the app labels it explicitly.
 
-The button works in two stages: the first tap highlights the relevant regions, rows, or columns together with a short prompt; a second tap reveals the explanation (which names the units and the cells involved) and marks the affected cells. Multi-cell hints stay active and narrow down as the player follows them, so marking only some of the X cells does not consume another hint token. An unrelated move clears the hint. The number of hints used is counted per game and shown on the win screen ("Without hints" or "Hints used: N").
+Every deduction is checked against the puzzle's unique solution before it is shown. Among equally strong patterns the one with the fewest target cells is chosen, then the one closest to existing marks. The hint preference setting can favour crown or X-mark hints when both are available.
+
+The button works in two stages, and tapping the hint banner also toggles between them: the first step highlights the relevant regions, rows, or columns together with a short prompt; the second reveals the explanation (which names the pattern, units, and cells involved) and marks the affected cells. A legend identifies cause and affected units, with solid versus dashed outlines and different fills so colour is not the only distinction. Multi-cell hints stay active and narrow down as the player follows them, so marking only some of the X cells does not consume another hint token. An unrelated move clears the hint. Correction hints for wrong crowns or wrong X marks are free, display a free badge, and do not count as hints used. The number of hints used is counted per game and shown on the win screen ("Without hints" or "Hints used: N").
 
 ### Persistence
 
-Settings and the running game are stored exclusively locally in `SharedPreferences`. Saved games are versioned (`v1`) and fully validated when loaded (including unique solution, valid cells, and move history); on any error the app starts with a new puzzle. Finished games are discarded.
+Settings and the running game are stored exclusively locally in `SharedPreferences`. Saved games are versioned (`v1`) and fully validated when loaded (including unique solution, valid cells, move history, and any active hint); on any error the app starts with a new puzzle. Finished games are discarded.
 
 ## Build and run
 
