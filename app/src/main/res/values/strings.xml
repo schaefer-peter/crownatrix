@@ -11,7 +11,7 @@
     <string name="game_over_text">All three hearts lost.</string>
     <string name="generating">Generating puzzle…</string>
     <string name="hearts_description">Remaining lives: %1$d of %2$d</string>
-    <string name="color_bar_description">Regions with a crown: %1$d of %2$d</string>
+    <string name="color_bar_description">Regions 1 to %2$d: %1$d with a crown</string>
     <string name="settings">Settings</string>
     <string name="close">Close</string>
     <string name="cancel">Cancel</string>
