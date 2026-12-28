@@ -62,7 +62,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -405,13 +407,21 @@ private fun HintLegendSwatch(color: Color, dashed: Boolean, label: String) {
     }
 }
 
-/** A strip of every region color; crowned regions are solid with a check, open regions are faded. */
+/**
+ * A strip of every region color, numbered to match the region numbers in hint texts.
+ * Crowned regions are solid with a check, open regions are faded, and regions referenced by
+ * the active hint get a border in the cause or affected colour.
+ */
 @Composable
 private fun ColorBar(state: UiState) {
     val game = state.game ?: return
     val puzzle = game.board.puzzle
     val palette = LocalBoardPalette.current
+    val surface = MaterialTheme.colorScheme.surface
     val crowned = game.board.queens.map { puzzle.regionAt(it) }.toSet()
+    val hint = boardHint(state)
+    val causeRegions = hint?.regions.orEmpty()
+    val affectedRegions = hint?.affectedRegions.orEmpty()
     val description = stringResource(R.string.color_bar_description, crowned.size, puzzle.size)
     Row(
         Modifier.fillMaxWidth().semantics { contentDescription = description },
@@ -420,22 +430,60 @@ private fun ColorBar(state: UiState) {
     ) {
         for (region in 0 until puzzle.size) {
             val done = region in crowned
+            val cause = region in causeRegions
+            val affected = region in affectedRegions
             val color = palette.regions[region % palette.regions.size]
+            val alpha = if (done) 1f else 0.4f
+            val textColor = contrastOn(color.copy(alpha = alpha).compositeOver(surface))
             val shape = RoundedCornerShape(6.dp)
+            val borderColor = when {
+                cause -> palette.hint
+                affected -> palette.hintAffected
+                else -> palette.line.copy(alpha = 0.35f)
+            }
+            val borderWidth = if (cause || affected) 2.dp else 1.dp
             Box(
                 Modifier
                     .weight(1f)
-                    .height(26.dp)
+                    .height(28.dp)
                     .clip(shape)
-                    .background(color.copy(alpha = if (done) 1f else 0.4f))
-                    .border(1.dp, palette.line.copy(alpha = 0.35f), shape),
+                    .background(color.copy(alpha = alpha))
+                    .border(borderWidth, borderColor, shape),
                 contentAlignment = Alignment.Center,
             ) {
-                if (done) Text("✓", color = palette.queen, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(1.dp),
+                ) {
+                    Text(
+                        (region + 1).toString(),
+                        color = textColor,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 12.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                    if (done) {
+                        Text(
+                            "✓",
+                            color = textColor,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 9.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
             }
         }
     }
 }
+
+/** Dark or light text, whichever contrasts better on [background]. */
+private fun contrastOn(background: Color): Color =
+    if (background.luminance() > 0.35f) Color(0xFF1B1C18) else Color.White
 
 @Composable
 private fun Hearts(hearts: Int) {

@@ -42,7 +42,7 @@ The app is a native **Kotlin / Jetpack Compose** application with no network acc
 - **English and German** interface that follows the system language
 - **Haptic and sound feedback** for game events (marking, crown, conflict, mistake, win, loss), both optional
 - **Win celebration** with a diagonal wave of light and a burst of confetti
-- **Region color bar** above the board showing every region color and which regions already hold a crown
+- **Region color bar** above the board showing every region color with numbers matching the hints, which regions already hold a crown, and which regions the active hint refers to
 
 ## Rules
 
